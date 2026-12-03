@@ -2,7 +2,10 @@
 public class Recycling
 {
     public int Id { get; set; } // the same as BookingId
-    public int NumberOfBags { get; set; } = 1;
-    public List<RecyclingItem>? RecyclingItems { get; set; }
+    //  The number of bags
+    public int Quantity { get; set; } = 1;
+    // The volume of the bags
+    public decimal Volume { get; set; }
+    public List<RecycledMaterial>? RecycledMaterials { get; set; }
     public Booking Booking { get; set; }
 }

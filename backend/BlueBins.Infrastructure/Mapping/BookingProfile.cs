@@ -16,7 +16,7 @@ public class BookingProfile : Profile
         CreateMap<ScheduleRequest, Schedule>();
         CreateMap<RecyclingRequest, Recycling>()
         .ForMember(dest => dest.RecyclingItems,
-        opt => opt.MapFrom(src => src.GetRecyclingItems()));
+        opt => opt.MapFrom(src => src.RecyclingItemsList));
 
         CreateMap<Booking, BookingView>()
         .ForMember(dest => dest.BookingId, opt => opt.MapFrom(src => src.Id));

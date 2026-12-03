@@ -5,12 +5,13 @@ public class Booking
     public int LocationId { get; set; }
     public int? ScheduleId { get; set; }
     public BookingStatus Status { get; set; } = BookingStatus.Draft;
-    public DateTime? DateCreated { get; set; }
+    public DateTime DateCreated { get; set; }
     public DateTime? DateModified { get; set; }
     public DateOnly BookingDate { get; set; }
     public Location Location { get; private set; }
+    public string? AdditionalInformation { get; set; }
     public Schedule? Schedule { get; set; }
-    public required Recycling Recycling { get; set; }
+    public Recycling Recycling { get; set; }
     private Booking() { }
 
     public Booking(DateOnly bookingDate, Location location, Schedule? schedule)
@@ -22,7 +23,7 @@ public class Booking
         /*
          In the future you can add the ability
          for the schedule start date to be different from booking date,
-         and in that case, it's just a matter of replacing the booking state date
+         and in that case, it's just a matter of replacing the booking start date
          with the schedule date. The Schedule table does not need to change.
          */
         if (schedule != null)

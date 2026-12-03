@@ -15,7 +15,7 @@ public partial class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public virtual DbSet<Booking> Bookings { get; set; }
     public virtual DbSet<Location> Locations { get; set; }
     public virtual DbSet<Recycling> Recyclings { get; set; }
-    public virtual DbSet<RecyclingItem> RecyclingItems { get; set; }
+    public virtual DbSet<RecycledMaterial> RecycledMaterials { get; set; }
     public virtual DbSet<Schedule> Schedules { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -31,18 +31,18 @@ public partial class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
             entity.ToTable("user_profile", "booking");
             entity.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever(); ;
-            entity.Property(e => e.DefaultLocationId).HasColumnName("default_location_id");
-            entity.Property(e => e.DefaultScheduleId).HasColumnName("default_schedule_id");
+            entity.Property(e => e.LocationId).HasColumnName("location_id");
+            entity.Property(e => e.ScheduleId).HasColumnName("schedule_id");
             entity.Property(e => e.IsDeleted).HasColumnName("is_deleted");
 
-            entity.HasOne(d => d.DefaultLocation)
+            entity.HasOne(d => d.Location)
             .WithMany() // Leaves it unidirectional if Locations doesn't need a List<User>
-            .HasForeignKey(d => d.DefaultLocationId)
+            .HasForeignKey(d => d.LocationId)
             .OnDelete(DeleteBehavior.SetNull);
 
-            entity.HasOne(d => d.DefaultSchedule)
+            entity.HasOne(d => d.Schedule)
             .WithMany()
-            .HasForeignKey(d => d.DefaultScheduleId)
+            .HasForeignKey(d => d.ScheduleId)
             .OnDelete(DeleteBehavior.SetNull);
 
             entity.HasMany(d => d.Bookings)
@@ -85,6 +85,9 @@ public partial class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             // .HasDefaultValue("now()")
             .ValueGeneratedOnUpdate();
 
+            entity.Property(e => e.AdditionalInformation)
+            .HasColumnName("additional_information");
+
             entity.HasOne(d => d.Location) // a booking can have one location
             .WithMany()                     // a location can have many bookings
             .HasForeignKey(d => d.LocationId)
@@ -116,7 +119,7 @@ public partial class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(e => e.Longitude)
             .HasColumnName("longitude")
             .HasPrecision(9, 6);
-            entity.Property(e => e.Details).HasColumnName("details");
+            entity.Property(e => e.Distance).HasColumnName("distance");
 
             entity.HasIndex(e => e.Postcode);
             entity.HasIndex(e => e.Address);
@@ -135,26 +138,23 @@ public partial class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         modelBuilder.Entity<Recycling>(entity =>
         {
             entity.ToTable("recycling", "booking");
-            entity.HasKey(e => e.Id).HasName("recycling_item_pkey");
+            entity.HasKey(e => e.Id).HasName("recycling_pkey");
 
             entity.Property(e => e.Id).HasColumnName("booking_id");
 
             entity
-            .HasMany(r => r.RecyclingItems) // recycling has many recycling items
+            .HasMany(r => r.RecycledMaterials) // recycling has many recycling items
             .WithOne()                          // a recycling item is only in one recycling
             .HasForeignKey(c => c.RecyclingId)
             .OnDelete(DeleteBehavior.Cascade);
         });
-        modelBuilder.Entity<RecyclingItem>(entity =>
+        modelBuilder.Entity<RecycledMaterial>(entity =>
         {
-            entity.HasKey(e => new { e.RecyclingId, e.MaterialType });
+            entity.HasKey(e => new { e.RecyclingId, e.Material });
 
             entity.ToTable("recycling_item", "booking");
-            entity.Property(e => e.MaterialType).HasColumnName("material_type");
+            entity.Property(e => e.Material).HasColumnName("material");
             entity.Property(e => e.Quantity).HasColumnName("quantity");
-            entity.Property(e => e.WeightKg).HasColumnName("weight_kg");
-            entity.Property(e => e.VolumeLiters).HasColumnName("volume_litres");
-            entity.Property(e => e.ContaminationPercent).HasColumnName("contamination_percent");
         });
     }
 

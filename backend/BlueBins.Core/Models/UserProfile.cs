@@ -1,11 +1,13 @@
 public class UserProfile
 {
     public required string Id { get; set; }
-    public int? DefaultLocationId { get; set; }
-    public int? DefaultScheduleId { get; set; }
+    public int? LocationId { get; set; }
+    public int? ScheduleId { get; set; }
+    public int? RecyclingId { get; set; }
     public bool IsDeleted { get; set; }
-    public Location? DefaultLocation { get; set; }
-    public Schedule? DefaultSchedule { get; set; }
+    public Location? Location { get; set; }
+    public Schedule? Schedule { get; set; }
+    public Recycling? Recycling { get; set; }
     public ICollection<Booking>? Bookings { get; set; }
 
     // Calculated helper property (not mapped to a database column)

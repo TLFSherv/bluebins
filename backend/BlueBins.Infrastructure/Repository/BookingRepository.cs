@@ -158,13 +158,11 @@ public class BookingRepository : IBookingRepository
         .Include(x => x.DefaultSchedule)
         .SingleAsync(x => x.Id == userId);
 
-        if (bookingRequest.Schedule?.MakeDefault == true)
+        if (booking.Schedule != null)
         {
             user.DefaultSchedule = booking.Schedule;
-        }
-        if (bookingRequest.Location.MakeDefault)
-        {
             user.DefaultLocation = booking.Location;
+            user.DefaultRecycling = booking.Recycling;
         }
         await _context.SaveChangesAsync();
         return booking.Id;

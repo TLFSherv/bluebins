@@ -2,6 +2,11 @@ using Application.Dtos;
 
 public class BookingRepositoryStub : IBookingRepository
 {
+    public Task<int> AddOptionalDataToBooking(string userId, OptionalDataBookingRequest request)
+    {
+        throw new NotImplementedException();
+    }
+
     public Task<int> CreateOrUpdateBooking(string userId, BookingRequest bookingRequest)
     {
         return Task.FromResult(1);

@@ -66,6 +66,21 @@ public static class BookingRoutes
                 return Results.CreatedAtRoute("GetBookingById", routeValues: new { id = result }, value: result);
             }).WithName("CreateOrUpdateBooking");
 
+            // Add optional data to booking
+            bookingApi.MapPost("/AddOptionalDataToBooking", async ([FromBody] OptionalDataBookingRequest request, HttpContext context, [FromServices] IBookingRepository respository) =>
+            {
+                var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (userId == null)
+                {
+                    return Results.Unauthorized();
+                }
+                var result = await respository.AddOptionalDataToBooking(userId, request);
+                if (result == 0)
+                {
+                    return Results.NotFound();
+                }
+                return Results.Created();
+            });
         });
 
     }

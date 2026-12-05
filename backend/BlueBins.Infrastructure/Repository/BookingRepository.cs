@@ -77,6 +77,14 @@ public class BookingRepository : IBookingRepository
         return (booking != null) ?
         _mapper.Map<BookingView>(booking) : null;
     }
+    private async Task<int> GetActiveBookingId(string userId)
+    {
+        return await _context.Bookings
+        .Where(x => x.UserProfileId == userId &&
+        x.Status == BookingStatus.Scheduled)
+        .Select(x => x.Id).SingleOrDefaultAsync();
+    }
+
     public async Task<int> CreateOrUpdateBooking(string userId, BookingRequest bookingRequest)
     {
         // Map the request
@@ -93,10 +101,7 @@ public class BookingRepository : IBookingRepository
 
         // Check for current active booking
         Booking? currBooking = null;
-        int bookingId = await _context.Bookings
-        .Where(x => x.UserProfileId == userId &&
-        x.Status == BookingStatus.Scheduled)
-        .Select(x => x.Id).SingleOrDefaultAsync();
+        int bookingId = await GetActiveBookingId(userId);
 
         if (bookingId != 0)
         {
@@ -105,10 +110,10 @@ public class BookingRepository : IBookingRepository
             .Include(x => x.Location)
             .Include(x => x.Schedule)
             .Include(x => x.Recycling)
-            .ThenInclude(x => x.RecycledMaterials)
             .SingleAsync(x => x.Id == bookingId);
-            // Replace recycling data
-            currBooking.Recycling = newBooking.Recycling;
+            // Replace recycling data, but not recycled materials
+            currBooking.Recycling.Quantity = newBooking.Recycling.Quantity;
+            currBooking.Recycling.Volume = newBooking.Recycling.Volume;
         }
         // If currBooking is not null update it
         // else proceed to create new booking
@@ -177,5 +182,22 @@ public class BookingRepository : IBookingRepository
         }
         await _context.SaveChangesAsync();
         return booking.Id;
+    }
+
+    public async Task<int> AddOptionalDataToBooking(string userId, OptionalDataBookingRequest request)
+    {
+        var bookingId = await GetActiveBookingId(userId);
+        if (bookingId == 0) return 0;
+
+        var booking = await _context.Bookings
+        .Include(x => x.Recycling)
+        .ThenInclude(x => x.RecycledMaterials)
+        .Where(x => x.Id == bookingId)
+        .SingleAsync();
+
+        booking.AdditionalInformation = request.AdditionalInformation;
+        booking.Recycling.RecycledMaterials = request.RecycledMaterials;
+        await _context.SaveChangesAsync();
+        return bookingId;
     }
 }

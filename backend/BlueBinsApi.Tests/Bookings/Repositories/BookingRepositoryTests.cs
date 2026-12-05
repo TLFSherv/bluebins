@@ -189,4 +189,59 @@ public class RepositoryTests : IntegrationTestBase
         // Assert
         result.Should().BeEquivalentTo(expectedResult);
     }
+
+    [Theory]
+    [ClassData(typeof(AddOptionalDataToBookingRepoTestData))]
+    public async Task AddOptionalDataToBooking(string userId, OptionalDataBookingRequest request)
+    {
+        // Arrange
+        context.Database.EnsureCreated();
+        UserProfile user = new UserProfile { Id = "123456" };
+        Location location = new()
+        {
+            Id = 1,
+            MapsId = "test",
+            Address = "old_address",
+            Parish = "old_parish",
+            Postcode = "old_postcode",
+        };
+
+        Recycling recycling = new()
+        {
+            Id = 1,
+            Quantity = 2,
+            Volume = 1,
+        };
+        Schedule schedule = new(Frequency.Biweekly, new DateOnly(2026, 11, 20));
+        Booking booking = new(new DateOnly(2026, 11, 20), location, schedule)
+        {
+            UserProfileId = user.Id,
+            Status = BookingStatus.Scheduled,
+            Recycling = recycling,
+            DateCreated = DateTime.Today.AsUtc()
+        };
+        context.Add(user);
+        context.Add(booking);
+        context.SaveChanges();
+
+        // Act
+        var repository = new BookingRepository(context, _mapper);
+        var result = await repository.AddOptionalDataToBooking(userId, request);
+        // Assert
+        Assert.NotEqual(0, result);
+        Booking updatedBooking = await context.Bookings
+        .Where(x => x.Id == result)
+        .Include(x => x.Recycling)
+        .ThenInclude(x => x.RecycledMaterials)
+        .SingleAsync();
+
+        Assert.Equal(updatedBooking.AdditionalInformation, request.AdditionalInformation);
+        var recycledMaterials = request.RecycledMaterials.Select(x => new RecycledMaterial
+        {
+            RecyclingId = updatedBooking.Recycling.Id,
+            Material = x.Material,
+            Quantity = x.Quantity
+        });
+        updatedBooking.Recycling.RecycledMaterials.Should().BeEquivalentTo(recycledMaterials);
+    }
 }

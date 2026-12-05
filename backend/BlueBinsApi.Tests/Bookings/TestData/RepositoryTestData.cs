@@ -53,15 +53,6 @@ public class CreateOrUpdateBookingTestData : IEnumerable<object?[]>
             Quantity = 2,
             Volume = 1
         };
-        OptionalBookingDataRequest optionalBookingData = new()
-        {
-            RecycledMaterialRequest = new()
-            {
-                [Material.tin] = 8,
-                [Material.aluminium] = 6,
-                [Material.glass] = 3,
-            }
-        };
 
         ScheduleRequest schedule1 = new() { Frequency = Frequency.Weekly };
         ScheduleRequest schedule2 = new() { Frequency = Frequency.Monthly };
@@ -142,6 +133,39 @@ public class GetBookingRepoTestData : IEnumerable<object[]>
         yield return new object[] { "2", view2 };
         // user has no booking and no default data
         yield return new object[] { "3", view3 };
+    }
+
+    IEnumerator IEnumerable.GetEnumerator()
+    {
+        return GetEnumerator();
+    }
+}
+
+public class AddOptionalDataToBookingRepoTestData : IEnumerable<object[]>
+{
+    public IEnumerator<object[]> GetEnumerator()
+    {
+        OptionalDataBookingRequest optionalBookingData1 = new()
+        {
+            RecycledMaterialRequest = new()
+            {
+                [Material.tin] = 8,
+                [Material.aluminium] = 6,
+                [Material.glass] = 3,
+            }
+        };
+        OptionalDataBookingRequest optionalBookingData2 = new()
+        {
+            AdditionalInformation = "Additional information",
+            RecycledMaterialRequest = new()
+            {
+                [Material.tin] = 8,
+                [Material.aluminium] = 6,
+                [Material.glass] = 3,
+            }
+        };
+        yield return new object[] { "123456", optionalBookingData1 };
+        yield return new object[] { "123456", optionalBookingData2 };
     }
 
     IEnumerator IEnumerable.GetEnumerator()

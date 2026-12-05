@@ -8,7 +8,7 @@ public class GetBookingByIdRepoTestData : IEnumerable<object?[]>
     {
         BookingView expectedResult = new()
         {
-
+            BookingId = 1,
             Status = BookingStatus.Scheduled,
             BookingDate = new DateOnly(2026, 10, 2),
             DateCreated = DateTime.Today.AsUtc(),
@@ -22,12 +22,13 @@ public class GetBookingByIdRepoTestData : IEnumerable<object?[]>
             Recycling = new()
             {
                 BookingId = 1,
-                NumberOfBags = 2,
-                MaterialQuantities = new()
+                Quantity = 2,
+                Volume = 1.5,
+                RecycledMaterials = new()
                 {
-                    [MaterialTypes.tin] = 5,
-                    [MaterialTypes.aluminium] = 2,
-                    [MaterialTypes.glass] = 7
+                    [Material.tin] = 5,
+                    [Material.aluminium] = 2,
+                    [Material.glass] = 7
                 }
             }
         };
@@ -49,16 +50,21 @@ public class CreateOrUpdateBookingTestData : IEnumerable<object?[]>
         LocationRequest location = new() { MapsId = "test", Address = "test_address", Parish = "new_parish", Postcode = "test_postcode" };
         RecyclingRequest quantity = new()
         {
-            NumberOfBags = 2,
-            MaterialQuantities = new()
+            Quantity = 2,
+            Volume = 1
+        };
+        OptionalBookingDataRequest optionalBookingData = new()
+        {
+            RecycledMaterialRequest = new()
             {
-                {MaterialTypes.aluminium, 6},
-                {MaterialTypes.glass, 3},
-                {MaterialTypes.tin, 8},
+                [Material.tin] = 8,
+                [Material.aluminium] = 6,
+                [Material.glass] = 3,
             }
         };
-        ScheduleRequest schedule1 = new() { Frequency = Frequency.Weekly, MakeDefault = true };
-        ScheduleRequest schedule2 = new() { Frequency = Frequency.Monthly, MakeDefault = false };
+
+        ScheduleRequest schedule1 = new() { Frequency = Frequency.Weekly };
+        ScheduleRequest schedule2 = new() { Frequency = Frequency.Monthly };
         BookingRequest request1 = new() { BookingDate = new DateOnly(2026, 11, 14), Location = location, Recycling = quantity, Schedule = schedule1 };
         BookingRequest request2 = new() { BookingDate = new DateOnly(2026, 11, 15), Location = location, Recycling = quantity };
         BookingRequest request3 = new() { BookingDate = new DateOnly(2026, 11, 16), Location = location, Recycling = quantity, Schedule = schedule2 };
@@ -83,6 +89,7 @@ public class GetBookingRepoTestData : IEnumerable<object[]>
         DateOnly today = DateOnly.FromDateTime(DateTime.Today);
         BookingView view1 = new()
         {
+            BookingId = 1,
             Status = BookingStatus.Scheduled,
             BookingDate = new DateOnly(2026, 10, 2),
             Location = new()
@@ -96,12 +103,13 @@ public class GetBookingRepoTestData : IEnumerable<object[]>
             Recycling = new()
             {
                 BookingId = 1,
-                NumberOfBags = 2,
-                MaterialQuantities = new()
+                Quantity = 2,
+                Volume = 2.5,
+                RecycledMaterials = new()
                 {
-                    [MaterialTypes.tin] = 6,
-                    [MaterialTypes.aluminium] = 4,
-                    [MaterialTypes.glass] = 5
+                    [Material.tin] = 6,
+                    [Material.aluminium] = 4,
+                    [Material.glass] = 5
                 }
             },
             DateCreated = DateTime.Today.AsUtc()

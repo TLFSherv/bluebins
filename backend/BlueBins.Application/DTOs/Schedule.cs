@@ -11,6 +11,7 @@ public record ScheduleRequest
 public record ScheduleView
 {
     public Frequency Frequency { get; set; } = Frequency.Weekly;
+    public int Date { get; set; }
     // Used by the frontend to know the type of the data object
     public string Type { get; } = "schedule";
 }

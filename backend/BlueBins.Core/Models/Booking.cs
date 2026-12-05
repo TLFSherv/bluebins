@@ -19,24 +19,6 @@ public class Booking
         BookingDate = bookingDate;
         Location = location ?? throw new ArgumentNullException(nameof(location));
         DateCreated = DateTime.UtcNow;
-
-        /*
-         In the future you can add the ability
-         for the schedule start date to be different from booking date,
-         and in that case, it's just a matter of replacing the booking start date
-         with the schedule date. The Schedule table does not need to change.
-         */
-        if (schedule != null)
-        {
-            if (schedule.Frequency == Frequency.Monthly)
-            {
-                schedule.DayOfMonth = BookingDate.Day;
-            }
-            else
-            {
-                schedule.DayOfWeek = BookingDate.DayOfWeek;
-            }
-        }
         Schedule = schedule;
     }
 

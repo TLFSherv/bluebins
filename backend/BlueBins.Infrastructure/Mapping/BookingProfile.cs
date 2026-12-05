@@ -5,18 +5,16 @@ public class BookingProfile : Profile
 {
     public BookingProfile()
     {
-        var defaultMaterialQuantities = new Dictionary<MaterialTypes, int>
+        var defaultRecycledMaterials = new Dictionary<Material, int>
         {
-            [MaterialTypes.tin] = 0,
-            [MaterialTypes.aluminium] = 0,
-            [MaterialTypes.glass] = 0,
+            [Material.tin] = 0,
+            [Material.aluminium] = 0,
+            [Material.glass] = 0,
         };
         // Used in booking repository
         CreateMap<LocationRequest, Location>();
         CreateMap<ScheduleRequest, Schedule>();
-        CreateMap<RecyclingRequest, Recycling>()
-        .ForMember(dest => dest.RecyclingItems,
-        opt => opt.MapFrom(src => src.RecyclingItemsList));
+        CreateMap<RecyclingRequest, Recycling>();
 
         CreateMap<Booking, BookingView>()
         .ForMember(dest => dest.BookingId, opt => opt.MapFrom(src => src.Id));
@@ -25,9 +23,9 @@ public class BookingProfile : Profile
         CreateMap<Recycling, RecyclingView>()
         .ForMember(dest => dest.BookingId,
         opt => opt.MapFrom(src => src.Id))
-        .ForMember(dest => dest.MaterialQuantities,
-            opt => opt.MapFrom(src =>
-             src.RecyclingItems == null ? defaultMaterialQuantities
-            : src.RecyclingItems.ToDictionary(x => x.MaterialType, x => x.Quantity)));
+        .ForMember(dest => dest.RecycledMaterials,
+        opt => opt.MapFrom(src =>
+        src.RecycledMaterials == null ? defaultRecycledMaterials :
+        src.RecycledMaterials.ToDictionary(x => x.Material, x => x.Quantity)));
     }
 }

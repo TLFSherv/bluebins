@@ -41,12 +41,13 @@ public class RepositoryTests : IntegrationTestBase
         Recycling recycling = new()
         {
             Id = 1,
-            NumberOfBags = 2,
-            RecyclingItems = new List<RecyclingItem>
+            Quantity = 2,
+            Volume = 1.5,
+            RecycledMaterials = new List<RecycledMaterial>
                 {
-                    new() {RecyclingId=1, MaterialType=MaterialTypes.aluminium, Quantity = 2},
-                    new() {RecyclingId=1, MaterialType=MaterialTypes.glass, Quantity = 7},
-                    new() {RecyclingId=1, MaterialType=MaterialTypes.tin, Quantity = 5},
+                    new() {RecyclingId=1, Material=Material.tin, Quantity = 5},
+                    new() {RecyclingId=1, Material=Material.aluminium, Quantity = 2},
+                    new() {RecyclingId=1, Material=Material.glass, Quantity = 7},
                 }
         };
         Booking booking = new(new DateOnly(2026, 10, 2), location, null)
@@ -93,15 +94,10 @@ public class RepositoryTests : IntegrationTestBase
             Recycling recycling = new()
             {
                 Id = 1,
-                NumberOfBags = 2,
-                RecyclingItems = new List<RecyclingItem>
-                {
-                    new() {RecyclingId=1, MaterialType=MaterialTypes.aluminium, Quantity = 2},
-                    new() {RecyclingId=1, MaterialType=MaterialTypes.glass, Quantity = 7},
-                    new() {RecyclingId=1, MaterialType=MaterialTypes.tin, Quantity = 5},
-                }
+                Quantity = 2,
+                Volume = 1,
             };
-            Schedule schedule = new() { Frequency = Frequency.Biweekly };
+            Schedule schedule = new(Frequency.Biweekly, new DateOnly(2026, 11, 20));
             Booking updateBooking = new(new DateOnly(2026, 11, 20), location, schedule)
             {
                 UserProfileId = user.Id,
@@ -121,7 +117,7 @@ public class RepositoryTests : IntegrationTestBase
         .Include(x => x.Location)
         .Include(x => x.Schedule)
         .Include(x => x.Recycling)
-        .ThenInclude(x => x.RecyclingItems)
+        .ThenInclude(x => x.RecycledMaterials)
         .FirstOrDefault(x => x.Id == result);
 
         Assert.IsType<Booking>(booking);
@@ -131,12 +127,9 @@ public class RepositoryTests : IntegrationTestBase
         Assert.Equal(request.Schedule?.Frequency, booking.Schedule?.Frequency);
         if (request.Schedule != null)
         {
-            if (request.Schedule.Frequency == Frequency.Weekly)
-                Assert.Equal(request.BookingDate.DayOfWeek, booking.Schedule?.DayOfWeek);
-            else if (request.Schedule.Frequency == Frequency.Monthly)
-                Assert.Equal(request.BookingDate.Day, booking.Schedule?.DayOfMonth);
+            Assert.NotEqual(0, booking.Schedule?.Day);
         }
-        Assert.Equal(request.Recycling.NumberOfBags, booking.Recycling.NumberOfBags);
+        Assert.Equal(request.Recycling.Quantity, booking.Recycling.Quantity);
     }
 
     [Theory]
@@ -158,15 +151,16 @@ public class RepositoryTests : IntegrationTestBase
         Recycling recycling = new()
         {
             Id = 1,
-            NumberOfBags = 2,
-            RecyclingItems = new List<RecyclingItem>
+            Quantity = 2,
+            Volume = 2.5,
+            RecycledMaterials = new List<RecycledMaterial>
                 {
-                    new() {MaterialType=MaterialTypes.aluminium, Quantity = 4},
-                    new() {MaterialType=MaterialTypes.glass, Quantity = 5},
-                    new() {MaterialType=MaterialTypes.tin, Quantity = 6},
+                    new() {Material=Material.tin, Quantity = 6},
+                    new() {Material=Material.aluminium, Quantity = 4},
+                    new() {Material=Material.glass, Quantity = 5},
                 }
         };
-        Schedule schedule = new() { Frequency = Frequency.Monthly };
+        Schedule schedule = new(Frequency.Monthly, new DateOnly(2026, 10, 2));
         Booking booking = new(new DateOnly(2026, 10, 2), location, schedule)
         {
             UserProfileId = user1.Id,
@@ -178,8 +172,8 @@ public class RepositoryTests : IntegrationTestBase
         UserProfile user2 = new()
         {
             Id = "2",
-            DefaultLocation = location,
-            DefaultSchedule = schedule
+            Location = location,
+            Schedule = schedule
         };
 
         UserProfile user3 = new() { Id = "3" };

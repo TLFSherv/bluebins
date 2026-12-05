@@ -1,11 +1,11 @@
 public class RecycledMaterial
 {
     public int RecyclingId { get; set; }
-    public MaterialTypes Material { get; set; }
+    public Material Material { get; set; }
     public int Quantity { get; set; }
 }
 
-public enum MaterialTypes
+public enum Material
 {
     tin = 1,
     aluminium = 2,

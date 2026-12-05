@@ -17,14 +17,14 @@ public class BookingRepository : IBookingRepository
     {
         // Two scenarios: 
         // 1. User has an active booking and in that case just return it
-        // 2. User doesn't have an active booking so return new booking with default data
+        // 2. User doesn't have an active booking so return new booking object with default data
 
         // 1. Return users active booking
         Booking? booking = await _context.Bookings
         .Include(x => x.Location)
         .Include(x => x.Schedule)
         .Include(x => x.Recycling)
-        .ThenInclude(x => x.RecyclingItems)
+        .ThenInclude(x => x.RecycledMaterials)
         .AsNoTracking()
         .FirstOrDefaultAsync(x => x.UserProfileId == userId &&
         (x.Status == BookingStatus.Scheduled ||
@@ -33,31 +33,33 @@ public class BookingRepository : IBookingRepository
         DateOnly today = DateOnly.FromDateTime(DateTime.Today);
         if (booking != null)
         {
-            // If a draft bookings booking date has passed, set the booking date to tomorrow
-            if (booking.Status == BookingStatus.Draft &&
-            booking.BookingDate <= today &&
-            booking.Schedule == null)
-            {
-                booking.BookingDate = today.AddDays(1);
-            }
+            // // If a draft bookings booking date has passed, set the booking date to tomorrow
+            // if (booking.Status == BookingStatus.Draft &&
+            // booking.BookingDate <= today &&
+            // booking.Schedule == null)
+            // {
+            //     booking.BookingDate = today.AddDays(1);
+            // }
             return _mapper.Map<BookingView>(booking);
         }
 
         // 2. Return new booking with users default data
         UserProfile userProfile = await _context.UserProfiles
-        .Include(x => x.DefaultLocation)
-        .Include(x => x.DefaultSchedule)
+        .Include(x => x.Location)
+        .Include(x => x.Schedule)
+        .Include(x => x.Recycling)
         .AsNoTracking()
         .SingleAsync(x => x.Id == userId);
 
         return new()
         {
-            Location = (userProfile.DefaultLocation != null) ?
-                _mapper.Map<LocationView>(userProfile.DefaultLocation) : new(),
-            Schedule = (userProfile.DefaultSchedule != null) ?
-                _mapper.Map<ScheduleView>(userProfile.DefaultSchedule) : new(),
+            Location = (userProfile.Location != null) ?
+                _mapper.Map<LocationView>(userProfile.Location) : new(),
+            Schedule = (userProfile.Schedule != null) ?
+                _mapper.Map<ScheduleView>(userProfile.Schedule) : new(),
             BookingDate = today.AddDays(1),
-            Recycling = new(),
+            Recycling = (userProfile.Recycling != null) ?
+                _mapper.Map<RecyclingView>(userProfile.Recycling) : new(),
             Status = BookingStatus.Draft
         };
     }
@@ -68,7 +70,7 @@ public class BookingRepository : IBookingRepository
         .Include(x => x.Location)
         .Include(x => x.Schedule)
         .Include(x => x.Recycling)
-        .ThenInclude(x => x.RecyclingItems)
+        .ThenInclude(x => x.RecycledMaterials)
         .AsNoTracking()
         .SingleOrDefaultAsync(x => x.UserProfileId == userId && x.Id == bookingId);
 
@@ -81,7 +83,7 @@ public class BookingRepository : IBookingRepository
         Location newLocation = _mapper.Map<Location>(bookingRequest.Location);
         Recycling newRecycling = _mapper.Map<Recycling>(bookingRequest.Recycling);
         Schedule? newSchedule = (bookingRequest.Schedule != null) ?
-         new() { Frequency = bookingRequest.Schedule.Frequency } : null;
+         new(bookingRequest.Schedule.Frequency, bookingRequest.BookingDate) : null;
 
         Booking newBooking = new Booking(bookingRequest.BookingDate, newLocation, newSchedule)
         {
@@ -93,8 +95,7 @@ public class BookingRepository : IBookingRepository
         Booking? currBooking = null;
         int bookingId = await _context.Bookings
         .Where(x => x.UserProfileId == userId &&
-        (x.Status == BookingStatus.Scheduled ||
-        x.Status == BookingStatus.Draft))
+        x.Status == BookingStatus.Scheduled)
         .Select(x => x.Id).SingleOrDefaultAsync();
 
         if (bookingId != 0)
@@ -104,7 +105,7 @@ public class BookingRepository : IBookingRepository
             .Include(x => x.Location)
             .Include(x => x.Schedule)
             .Include(x => x.Recycling)
-            .ThenInclude(x => x.RecyclingItems)
+            .ThenInclude(x => x.RecycledMaterials)
             .SingleAsync(x => x.Id == bookingId);
             // Replace recycling data
             currBooking.Recycling = newBooking.Recycling;
@@ -132,14 +133,16 @@ public class BookingRepository : IBookingRepository
             if (bookingRequest.Schedule?.Frequency == Frequency.Monthly)
             {
                 foundSchedule = await _context.Schedules
-                .FirstOrDefaultAsync(x => x.DayOfMonth == newBooking.Schedule.DayOfMonth);
+                .FirstOrDefaultAsync(x =>
+                x.Frequency == Frequency.Monthly &&
+                x.Day == newBooking.Schedule.Day);
             }
             else
             {
                 foundSchedule = await _context.Schedules
-                .FirstOrDefaultAsync((x) =>
+                .FirstOrDefaultAsync(x =>
                 x.Frequency == newBooking.Schedule.Frequency &&
-                x.DayOfWeek == newBooking.Schedule.DayOfWeek);
+                x.Day == newBooking.Schedule.Day);
             }
 
             booking.Schedule = foundSchedule ?? newBooking.Schedule;
@@ -154,15 +157,23 @@ public class BookingRepository : IBookingRepository
         // Change users default preferences
         var user = await _context
         .UserProfiles
-        .Include(x => x.DefaultLocation)
-        .Include(x => x.DefaultSchedule)
+        .Include(x => x.Location)
+        .Include(x => x.Schedule)
+        .Include(x => x.Recycling)
         .SingleAsync(x => x.Id == userId);
 
+        // A user either has a schedule or they don't
         if (booking.Schedule != null)
         {
-            user.DefaultSchedule = booking.Schedule;
-            user.DefaultLocation = booking.Location;
-            user.DefaultRecycling = booking.Recycling;
+            user.Schedule = booking.Schedule;
+        }
+        if (bookingRequest.Location.MakeDefault)
+        {
+            user.Location = booking.Location;
+        }
+        if (bookingRequest.Recycling.MakeDefault)
+        {
+            user.Recycling = booking.Recycling;
         }
         await _context.SaveChangesAsync();
         return booking.Id;

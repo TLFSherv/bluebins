@@ -5,7 +5,7 @@ public class Location
     public string? MapsId { get; set; }
     public string? Parish { get; set; }
     public string? Postcode { get; set; }
-    public decimal Distance { get; set; }
+    public double Distance { get; set; }
     public decimal Latitude { get; set; }
     public decimal Longitude { get; set; }
 }

@@ -49,6 +49,10 @@ public partial class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .WithOne()
             .HasForeignKey(d => d.UserProfileId)
             .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(d => d.Recycling)
+            .WithOne()
+            .HasForeignKey<UserProfile>(d => d.RecyclingId);
         });
 
         modelBuilder.Entity<Booking>(entity =>
@@ -140,6 +144,8 @@ public partial class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.HasKey(e => e.Id).HasName("recycling_pkey");
 
             entity.Property(e => e.Id).HasColumnName("booking_id");
+            entity.Property(e => e.Quantity).HasColumnName("quantity");
+            entity.Property(e => e.Volume).HasColumnName("volume");
 
             entity
             .HasMany(r => r.RecycledMaterials) // recycling has many recycling items
@@ -149,9 +155,10 @@ public partial class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         });
         modelBuilder.Entity<RecycledMaterial>(entity =>
         {
-            entity.HasKey(e => new { e.RecyclingId, e.Material });
+            entity.HasKey(e => new { e.RecyclingId, e.Material }).HasName("recycled_material_pkey");
 
-            entity.ToTable("recycling_item", "booking");
+            entity.ToTable("recycled_material", "booking");
+
             entity.Property(e => e.Material).HasColumnName("material");
             entity.Property(e => e.Quantity).HasColumnName("quantity");
         });

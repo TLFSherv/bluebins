@@ -95,11 +95,15 @@ namespace backend.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AdditionalInformation")
+                        .HasColumnType("text")
+                        .HasColumnName("additional_information");
+
                     b.Property<DateOnly>("BookingDate")
                         .HasColumnType("date")
                         .HasColumnName("booking_date");
 
-                    b.Property<DateTime?>("DateCreated")
+                    b.Property<DateTime>("DateCreated")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("date_created");
 
@@ -153,10 +157,9 @@ namespace backend.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("address");
 
-                    b.Property<string>("Details")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("details");
+                    b.Property<double>("Distance")
+                        .HasColumnType("double precision")
+                        .HasColumnName("distance");
 
                     b.Property<decimal>("Latitude")
                         .HasPrecision(9, 6)
@@ -174,7 +177,6 @@ namespace backend.Migrations
                         .HasColumnName("maps_id");
 
                     b.Property<string>("Parish")
-                        .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("parish");
@@ -326,49 +328,43 @@ namespace backend.Migrations
                     b.ToTable("AspNetUserTokens", "public");
                 });
 
+            modelBuilder.Entity("RecycledMaterial", b =>
+                {
+                    b.Property<int>("RecyclingId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Material")
+                        .HasColumnType("integer")
+                        .HasColumnName("material");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.HasKey("RecyclingId", "Material")
+                        .HasName("recycled_material_pkey");
+
+                    b.ToTable("recycled_material", "booking");
+                });
+
             modelBuilder.Entity("Recycling", b =>
                 {
                     b.Property<int>("Id")
                         .HasColumnType("integer")
                         .HasColumnName("booking_id");
 
-                    b.Property<int>("NumberOfBags")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id")
-                        .HasName("recycling_item_pkey");
-
-                    b.ToTable("recycling", "booking");
-                });
-
-            modelBuilder.Entity("RecyclingItem", b =>
-                {
-                    b.Property<int>("RecyclingId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("MaterialType")
-                        .HasColumnType("integer")
-                        .HasColumnName("material_type");
-
-                    b.Property<decimal>("ContaminationPercent")
-                        .HasColumnType("numeric")
-                        .HasColumnName("contamination_percent");
-
                     b.Property<int>("Quantity")
                         .HasColumnType("integer")
                         .HasColumnName("quantity");
 
-                    b.Property<decimal>("VolumeLiters")
-                        .HasColumnType("numeric")
-                        .HasColumnName("volume_litres");
+                    b.Property<double>("Volume")
+                        .HasColumnType("double precision")
+                        .HasColumnName("volume");
 
-                    b.Property<decimal>("WeightKg")
-                        .HasColumnType("numeric")
-                        .HasColumnName("weight_kg");
+                    b.HasKey("Id")
+                        .HasName("recycling_pkey");
 
-                    b.HasKey("RecyclingId", "MaterialType");
-
-                    b.ToTable("recycling_item", "booking");
+                    b.ToTable("recycling", "booking");
                 });
 
             modelBuilder.Entity("Schedule", b =>
@@ -379,13 +375,9 @@ namespace backend.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int?>("DayOfMonth")
+                    b.Property<int>("Day")
                         .HasColumnType("integer")
-                        .HasColumnName("day_of_month");
-
-                    b.Property<int?>("DayOfWeek")
-                        .HasColumnType("integer")
-                        .HasColumnName("day_of_week");
+                        .HasColumnName("day");
 
                     b.Property<int>("Frequency")
                         .HasColumnType("integer")
@@ -403,24 +395,30 @@ namespace backend.Migrations
                         .HasColumnType("text")
                         .HasColumnName("id");
 
-                    b.Property<int?>("DefaultLocationId")
-                        .HasColumnType("integer")
-                        .HasColumnName("default_location_id");
-
-                    b.Property<int?>("DefaultScheduleId")
-                        .HasColumnType("integer")
-                        .HasColumnName("default_schedule_id");
-
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
 
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("integer")
+                        .HasColumnName("location_id");
+
+                    b.Property<int?>("RecyclingId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ScheduleId")
+                        .HasColumnType("integer")
+                        .HasColumnName("schedule_id");
+
                     b.HasKey("Id")
                         .HasName("user_profile_pkey");
 
-                    b.HasIndex("DefaultLocationId");
+                    b.HasIndex("LocationId");
 
-                    b.HasIndex("DefaultScheduleId");
+                    b.HasIndex("RecyclingId")
+                        .IsUnique();
+
+                    b.HasIndex("ScheduleId");
 
                     b.ToTable("user_profile", "booking");
                 });
@@ -500,6 +498,15 @@ namespace backend.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("RecycledMaterial", b =>
+                {
+                    b.HasOne("Recycling", null)
+                        .WithMany("RecycledMaterials")
+                        .HasForeignKey("RecyclingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Recycling", b =>
                 {
                     b.HasOne("Booking", "Booking")
@@ -511,30 +518,27 @@ namespace backend.Migrations
                     b.Navigation("Booking");
                 });
 
-            modelBuilder.Entity("RecyclingItem", b =>
-                {
-                    b.HasOne("Recycling", null)
-                        .WithMany("RecyclingItems")
-                        .HasForeignKey("RecyclingId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("UserProfile", b =>
                 {
-                    b.HasOne("Location", "DefaultLocation")
+                    b.HasOne("Location", "Location")
                         .WithMany()
-                        .HasForeignKey("DefaultLocationId")
+                        .HasForeignKey("LocationId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("Schedule", "DefaultSchedule")
+                    b.HasOne("Recycling", "Recycling")
+                        .WithOne()
+                        .HasForeignKey("UserProfile", "RecyclingId");
+
+                    b.HasOne("Schedule", "Schedule")
                         .WithMany()
-                        .HasForeignKey("DefaultScheduleId")
+                        .HasForeignKey("ScheduleId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.Navigation("DefaultLocation");
+                    b.Navigation("Location");
 
-                    b.Navigation("DefaultSchedule");
+                    b.Navigation("Recycling");
+
+                    b.Navigation("Schedule");
                 });
 
             modelBuilder.Entity("Booking", b =>
@@ -545,7 +549,7 @@ namespace backend.Migrations
 
             modelBuilder.Entity("Recycling", b =>
                 {
-                    b.Navigation("RecyclingItems");
+                    b.Navigation("RecycledMaterials");
                 });
 
             modelBuilder.Entity("UserProfile", b =>

@@ -15,7 +15,6 @@ const initBooking: Booking = {
         distance: 0,
         latitude: 1,
         longitude: 1,
-        isDefault: false
     },
     schedule: null,
     recycling: {
@@ -27,8 +26,8 @@ const initBooking: Booking = {
             aluminium: 0,
             glass: 0
         },
-        isDefault: false
-    }
+    },
+    status: "Draft"
 };
 
 const KEY_MAP = {
@@ -44,7 +43,7 @@ export function useBookingHandler() {
         const getUserBooking = async () => {
             // Check cache if current booking is there 
             // If cache is empty get booking from api
-            const result = await BookingService.getCurrentBooking();
+            const result = await BookingService.getBooking();
             if (!result.success) {
                 toast.error(result.message);
                 return;

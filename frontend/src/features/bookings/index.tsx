@@ -6,7 +6,7 @@ import ReviewForm from "./components/ReviewForm";
 import { useBookingHandler } from "./hooks/useBookingHandler";
 import { BookingService } from "./services/BookingService"
 import { Toaster, toast } from "react-hot-toast";
-import type { Booking } from "./types/types";
+import type { Status, Booking } from "./types/types";
 
 export default function Booking() {
     const [activeIndex, setActiveIndex] = useState<number>(0);
@@ -21,18 +21,17 @@ export default function Booking() {
     const translateX = -activeIndex * (itemWidth + GAP);
 
     const saveBooking = async () => {
-        setActiveIndex(prev => prev + 1);
-        return;
-
         if (!BookingService.hasBookingChanged(bookingRef.current, booking)) {
-            toast.error(`No changes have been made.`);
+            setActiveIndex(prev => prev + 1)
+            // toast.error(`No changes have been made.`);
             return;
         }
-
-        const response = await BookingService.createUpdateBooking(booking);
+        console.log(booking);
+        const response = await BookingService.saveBooking(booking);
         if (response.success) {
             toast.success(`Booking created successfully! ID: ${response.result}`);
             bookingRef.current = booking;
+            setActiveIndex(prev => prev + 1)
         }
         else {
             var errors: string[] = [];
@@ -43,7 +42,7 @@ export default function Booking() {
                     }
                 }
             }
-            else {
+            if (response.error == null || errors.length == 0) {
                 errors[0] = response.message;
             }
 
@@ -59,26 +58,48 @@ export default function Booking() {
         }
     }
 
-    const updateBookingStatus = () => {
-
+    const updateBookingStatus = async () => {
+        const response = await BookingService.updateStatus();
+        if (response.success) {
+            var prevStatus = booking.status;
+            var newStatus: Status = prevStatus == "Draft" ? "Scheduled" : "Draft";
+            if (prevStatus == "Draft") {
+                toast.success("Booking successfully scheduled");
+            }
+            else {
+                toast.success("Booking successfully canceled");
+            }
+            setInput({ ...booking, status: newStatus });
+        }
+        else {
+            toast.error(
+                () => (<div className="pl-2 space-y-1 relative">
+                    <ul>
+                        {response.message}
+                    </ul>
+                </div>)
+                ,
+                { id: "validation", duration: Infinity }
+            )
+        }
     }
 
-    const bookingComponents: { form: React.JSX.Element, submitHandler: () => void }[] = [
+    const bookingComponents: { component: React.JSX.Element, actionHandler: () => void }[] = [
         {
-            form: <LocationForm input={booking.location} setInput={setInput} />,
-            submitHandler: () => setActiveIndex(prev => prev + 1)
+            component: <LocationForm input={booking.location} setInput={setInput} />,
+            actionHandler: () => setActiveIndex(prev => prev + 1)
         },
         {
-            form: <RecyclingForm input={booking.recycling} setInput={setInput} />,
-            submitHandler: () => setActiveIndex(prev => prev + 1)
+            component: <RecyclingForm input={booking.recycling} setInput={setInput} />,
+            actionHandler: () => setActiveIndex(prev => prev + 1)
         },
         {
-            form: < ScheduleForm input={booking} setInput={setInput} />,
-            submitHandler: saveBooking
+            component: < ScheduleForm input={booking} setInput={setInput} />,
+            actionHandler: saveBooking
         },
         {
-            form: <ReviewForm input={booking} setInput={setInput} />,
-            submitHandler: updateBookingStatus
+            component: <ReviewForm input={booking} setInput={setInput} />,
+            actionHandler: updateBookingStatus
         }
     ];
     const COUNT = bookingComponents.length;
@@ -92,13 +113,14 @@ export default function Booking() {
             </div>
             <div className="overflow-hidden w-full mx-auto mt-8">
                 <div className="flex transition-transform" style={{ transform: `translateX(${translateX}px)`, gap: `${GAP}px` }}>
-                    {bookingComponents.map((component, i) => (
+                    {bookingComponents.map((c, i) => (
                         <div key={i} style={{ width: `${itemWidth}px`, height: "356px" }} className="mx-2 object-cover shrink-0 border-2 border-[#2496FA] rounded-xl px-2 pt-4 pb-2 space-y-6">
-                            {component.form}
+                            {c.component}
                             {(activeIndex == i) && <NavigationButtons
                                 setActiveIndex={setActiveIndex}
                                 activeIndex={activeIndex}
-                                actionHandler={component.submitHandler} />}
+                                actionHandler={c.actionHandler}
+                                bookingStatus={booking.status} />}
                         </div>
                     ))}
                 </div>
@@ -107,22 +129,29 @@ export default function Booking() {
     );
 }
 
-function NavigationButtons({ activeIndex, setActiveIndex, actionHandler }:
+function NavigationButtons({ activeIndex, setActiveIndex, actionHandler, bookingStatus }:
     {
         activeIndex: number,
         setActiveIndex: React.Dispatch<React.SetStateAction<number>>,
-        actionHandler: () => void
+        actionHandler: () => void,
+        bookingStatus: Status
     }) {
+    var secondButtonText = ["Next", "Next", "Save", bookingStatus == "Draft" ? "Book" : "Cancel booking",];
     var isFirstComponent = activeIndex == 0;
-    var secondButtonText = ["Next", "Next", "Save", "Book",];
+    var isLastComponent = (secondButtonText.length - 1) == activeIndex;
 
     return (
         <div className="flex flex-row items-center gap-4 justify-center">
             {!isFirstComponent &&
-                <button className="btn" type="button" onClick={() => setActiveIndex(prev => prev - 1)}>
+                <button
+                    className="btn" type="button"
+                    onClick={() => setActiveIndex(prev => prev - 1)}>
                     Back
                 </button>}
-            <button className="btn" type="button" onClick={actionHandler}>
+            <button
+                className={`btn ${isLastComponent ? (bookingStatus == "Scheduled") ? "bg-[#F0662A] focus:ring-[#F0662A]" : "bg-[#3511FB] focus:ring-[#3511FB]" : ""}`}
+                type="button"
+                onClick={actionHandler}>
                 {secondButtonText[activeIndex]}
             </button>
         </div>

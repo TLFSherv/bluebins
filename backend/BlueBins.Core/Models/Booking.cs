@@ -9,7 +9,7 @@ public class Booking
     public DateTime? DateModified { get; set; }
     public DateOnly BookingDate { get; set; }
     public Location Location { get; private set; }
-    public string? AdditionalInformation { get; set; }
+    public string AdditionalInformation { get; set; } = string.Empty;
     public Schedule? Schedule { get; set; }
     public Recycling Recycling { get; set; }
     private Booking() { }

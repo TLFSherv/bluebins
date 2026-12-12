@@ -1,5 +1,7 @@
-import { MATERIALS, MONTHS, type Booking, type Material, type Recycling } from "../types/types";
+import { MATERIALS, MONTHS, type Booking, type BookingOptionalDetails, type Material, type Recycling } from "../types/types";
 import { useState } from "react";
+import { BookingService } from "../services/BookingService";
+import { Toaster, toast } from "react-hot-toast";
 
 export default function ReviewForm({ input, setInput }:
     {
@@ -9,7 +11,7 @@ export default function ReviewForm({ input, setInput }:
 ) {
     const [isAdditionalInfoVisible, setIsAdditionalInfoVisible] = useState<boolean>(false);
     const bookingDate = (input.bookingDate as Date);
-    const bookingDateString = `${MONTHS[bookingDate.getMonth()]} ${bookingDate.getDay()}`;
+    const bookingDateString = `${MONTHS[bookingDate.getMonth()].substring(0, 3)} ${bookingDate.getDate()}`;
 
     const handleChangeText = (e: React.ChangeEvent<HTMLInputElement, HTMLInputElement> |
         React.ChangeEvent<HTMLTextAreaElement, HTMLTextAreaElement>) => {
@@ -37,37 +39,78 @@ export default function ReviewForm({ input, setInput }:
         const newRecycledMaterials = { ...input.recycling.recycledMaterials, [name]: validatedValue }
         setInput({ ...input, recycling: { ...input.recycling, recycledMaterials: newRecycledMaterials } });
     }
+    const saveOptionalDetails = async () => {
+        const optionalDetails: BookingOptionalDetails = {
+            additionalInformation: input.additionalInformation,
+            recycledMaterials: input.recycling.recycledMaterials
+        };
+        const response = await BookingService.saveOptionalDetails(optionalDetails);
+        if (response.success) {
+            toast.success("Booking optional details successfully saved");
+        }
+        else {
+            var errors: string[] = [];
+            if (response.error != null) {
+                for (const [_, value] of Object.entries(response.error)) {
+                    if (value != undefined) {
+                        errors.push(value[0]);
+                    }
+                }
+            }
+            else {
+                errors[0] = response.message;
+            }
+
+            toast.error(
+                () => (<div className="pl-2 space-y-1 relative">
+                    <ul>
+                        {errors.map(error => <li key={error}>{error}</li>)}
+                    </ul>
+                </div>)
+                ,
+                { id: "validation", duration: Infinity }
+            )
+        }
+    }
     return (
-        <div className="space-y-6 px-2">
-            <h1 className="text-center text-3xl font-[Lato]">
-                Booking Review
-            </h1>
-            <div className="space-y-4">
-                <p className="space-x-2">
-                    <span>Your next booking is scheduled for:</span>
-                    <span className="border-1 rounded-lg p-1 pl-1">{bookingDateString}</span>
-                </p>
-                <p>
-                    You can modify your booking up to one day before the booking date.
-                </p>
+        <div>
+            <div onClick={() => toast.dismiss("validation")}>
+                <Toaster position="top-center" containerStyle={{ top: 100, fontSize: 12 }} />
             </div>
-            <div className="space-y-2">
-                <p className="text-xs">Optional:</p>
-                {isAdditionalInfoVisible &&
-                    <div style={{ height: isAdditionalInfoVisible ? "100px" : "160px" }} className={`space-y-7 overflow-y-scroll px-2 pt-8 scrollbar-thin ${isAdditionalInfoVisible ? "shadow-lg rounded-xl" : ""}`}>
-                        <MaterialsForm input={input.recycling} handleChange={handleChangeMaterials} />
-                        <div className="form-floating">
-                            <textarea
-                                name="additionalInformation"
-                                className="form-control-1"
-                                value={input.additionalInformation ?? ""}
-                                onChange={e => handleChangeText(e)} />
-                            <label className="form-label bg-default -translate-y-8 translate-x-1 text-black rounded-md p-1 text-lg">Additional information</label>
-                        </div>
-                    </div>}
-                <button type="button" onClick={() => setIsAdditionalInfoVisible(prev => !prev)}>
-                    {isAdditionalInfoVisible ? "- Hide additional information" : "+ Add additional information"}
-                </button>
+            <div className="space-y-6 px-2">
+                <h1 className="text-center text-3xl font-[Lato]">
+                    Booking Review
+                </h1>
+                <div className="space-y-4">
+                    <p className="space-x-2">
+                        <span>Your next booking is scheduled for:</span>
+                        <span className="border-1 rounded-lg p-1 pl-1">{bookingDateString}</span>
+                    </p>
+                    <p>
+                        You can modify your booking up to one day before the booking date.
+                    </p>
+                </div>
+                <div className="space-y-2">
+                    <p className="text-xs">Optional:</p>
+                    {isAdditionalInfoVisible &&
+                        <div style={{ height: isAdditionalInfoVisible ? "100px" : "160px" }} className={`space-y-7 overflow-y-scroll px-2 pt-8 scrollbar-thin flex flex-col ${isAdditionalInfoVisible ? "shadow-lg rounded-xl" : ""}`}>
+                            <MaterialsForm input={input.recycling} handleChange={handleChangeMaterials} />
+                            <div className="form-floating">
+                                <textarea
+                                    name="additionalInformation"
+                                    className="form-control-1"
+                                    value={input.additionalInformation ?? ""}
+                                    onChange={e => handleChangeText(e)} />
+                                <label className="form-label bg-default -translate-y-8 translate-x-1 text-black rounded-md p-1 text-lg">Additional information</label>
+                            </div>
+                            <button className="btn bg-[#34C759] focus:ring-[#34C759] self-center" type="button" onClick={saveOptionalDetails}>
+                                Save
+                            </button>
+                        </div>}
+                    <button type="button" onClick={() => setIsAdditionalInfoVisible(prev => !prev)}>
+                        {isAdditionalInfoVisible ? "- Hide additional information" : "+ Add additional information"}
+                    </button>
+                </div>
             </div>
         </div>
     );

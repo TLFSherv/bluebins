@@ -9,7 +9,6 @@ export const LocationSchema = z.object({
     distance: z.number().gt(0),
     latitude: z.number(),
     longitude: z.number(),
-    isDefault: z.boolean()
 })
 
 export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
@@ -24,19 +23,20 @@ const dateOnlySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, {
 export const ScheduleSchema = z.object({
     frequency: z.literal(FREQUENCY),
     day: z.number().optional(),
-    isDefault: z.boolean(),
     type: z.literal("schedule").readonly()
 });
 
 export const MATERIALS = ["tin", "aluminium", "glass"] as const;
+export const STATUS = ["Draft", "Scheduled"] as const;
+
 export type Material = (typeof MATERIALS)[number];
+export type Status = (typeof STATUS)[number];
 
 export const RecyclingSchema = z.object({
     type: z.literal("recycling").readonly(),
     quantity: z.number().gte(1),
     volume: z.number().gt(0),
     recycledMaterials: z.record(z.enum(MATERIALS), z.number().gte(0)),
-    isDefault: z.boolean()
 })
 
 export const BookingSchema = z.object({
@@ -45,12 +45,19 @@ export const BookingSchema = z.object({
     additionalInformation: z.string().max(400),
     location: LocationSchema,
     schedule: ScheduleSchema.nullable(),
-    recycling: RecyclingSchema
+    recycling: RecyclingSchema,
+    status: z.enum(STATUS).default("Draft")
+})
+
+export const BookingOptionalDetailsSchema = z.object({
+    additionalInformation: z.string().max(400),
+    recycledMaterials: z.record(z.enum(MATERIALS), z.number().gte(0)),
 })
 
 export type CardData = { date: Date, active: boolean };
 
 export type Booking = z.infer<typeof BookingSchema>;
+export type BookingOptionalDetails = z.infer<typeof BookingOptionalDetailsSchema>;
 export type Location = z.infer<typeof LocationSchema>;
 export type Schedule = z.infer<typeof ScheduleSchema>;
 export type Recycling = z.infer<typeof RecyclingSchema>;
@@ -60,11 +67,13 @@ export type BookingResponse<T> = {
     message: string,
     result?: T,
     error?: {
-        address?: string[] | undefined,
-        date?: string[] | undefined,
-        recycling?: string[] | undefined,
+        location?: string[] | undefined,
+        schedule?: string[] | undefined,
+        sizeAndQuantity?: string[] | undefined,
         additionalInformation?: string[] | undefined,
-        recycledMaterials?: string[] | undefined
+        recycledMaterials?: string[] | undefined,
+        status?: string[] | undefined,
+        bookingDate?: string[] | undefined
     } | null
 }
 
@@ -76,8 +85,10 @@ export type ValidationResponse = {
 export interface IBookingService {
     backendUrl: string
     validateBooking(booking: Booking): ValidationResponse
-    getCurrentBooking(): Promise<BookingResponse<Booking>>
-    createUpdateBooking(booking: Booking): Promise<BookingResponse<string>>
+    getBooking(): Promise<BookingResponse<Booking>>
+    saveBooking(booking: Booking): Promise<BookingResponse<string>>
+    saveOptionalDetails(optionalDetails: BookingOptionalDetails): Promise<BookingResponse<string>>
+    updateStatus(): Promise<BookingResponse<string>>
     parseBooking(booking: Booking): Booking
     hasBookingChanged(b1: Booking, b2: Booking): boolean
 };

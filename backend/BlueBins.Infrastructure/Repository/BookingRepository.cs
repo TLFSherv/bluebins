@@ -50,7 +50,6 @@ public class BookingRepository : IBookingRepository
             Schedule = new(),
             BookingDate = today.AddDays(1),
             Recycling = new(),
-            Status = BookingStatus.Draft
         };
     }
 
@@ -71,7 +70,8 @@ public class BookingRepository : IBookingRepository
     {
         return await _context.Bookings
         .Where(x => x.UserProfileId == userId &&
-        x.Status == BookingStatus.Scheduled)
+        (x.Status == BookingStatus.Scheduled ||
+        x.Status == BookingStatus.Draft))
         .Select(x => x.Id).SingleOrDefaultAsync();
     }
 
@@ -79,14 +79,16 @@ public class BookingRepository : IBookingRepository
     {
         // Map the request
         Location newLocation = _mapper.Map<Location>(bookingRequest.Location);
-        Recycling newRecycling = _mapper.Map<Recycling>(bookingRequest.Recycling);
         Schedule? newSchedule = (bookingRequest.Schedule != null) ?
          new(bookingRequest.Schedule.Frequency, bookingRequest.BookingDate) : null;
-
         Booking newBooking = new Booking(bookingRequest.BookingDate, newLocation, newSchedule)
         {
             UserProfileId = userId,
-            Recycling = newRecycling
+            Recycling = new()
+            {
+                Quantity = bookingRequest.Recycling.Quantity,
+                Volume = bookingRequest.Recycling.Volume
+            }
         };
 
         // Check for current active booking
@@ -152,5 +154,21 @@ public class BookingRepository : IBookingRepository
         booking.Recycling.RecycledMaterials = request.RecycledMaterialsList;
         await _context.SaveChangesAsync();
         return bookingId;
+    }
+    public async Task<int> UpdateBookingStatus(string userId)
+    {
+        var bookingId = await GetActiveBookingId(userId);
+        var booking = await _context.Bookings.Where(x => x.Id == bookingId).SingleAsync();
+
+        if (booking.Status == BookingStatus.Draft)
+        {
+            booking.Status = BookingStatus.Scheduled;
+        }
+        else
+        {
+            booking.Status = BookingStatus.Draft;
+        }
+
+        return await _context.SaveChangesAsync();
     }
 }

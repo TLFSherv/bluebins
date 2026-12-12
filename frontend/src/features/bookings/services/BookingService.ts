@@ -1,4 +1,4 @@
-import { type IBookingService, type Booking, type BookingResponse, BookingSchema, type ValidationResponse } from "../types/types";
+import { type IBookingService, type Booking, type BookingResponse, BookingSchema, type ValidationResponse, type BookingOptionalDetails, BookingOptionalDetailsSchema } from "../types/types";
 import { z } from "zod"
 
 export const BookingService: IBookingService = {
@@ -14,18 +14,22 @@ export const BookingService: IBookingService = {
                     success: false,
                     message: "validation error",
                     error: {
-                        address: zodError.fieldErrors.location,
-                        date: zodError.fieldErrors.schedule,
-                        recycling: zodError.fieldErrors.recycling
+                        location: zodError.fieldErrors.location,
+                        schedule: zodError.fieldErrors.schedule,
+                        sizeAndQuantity: zodError.fieldErrors.recycling,
+                        additionalInformation: zodError.fieldErrors.additionalInformation,
+                        bookingDate: zodError.fieldErrors.bookingDate,
+                        status: zodError.fieldErrors.status
                     }
                 }
             };
         }
         return { isValid: true };
     },
-    async createUpdateBooking(booking: Booking): Promise<BookingResponse<string>> {
+    async saveBooking(booking: Booking): Promise<BookingResponse<string>> {
         try {
             const { isValid, errors } = this.validateBooking(booking);
+            console.log(errors);
             if (!isValid) {
                 return errors as BookingResponse<string>;
             }
@@ -43,9 +47,9 @@ export const BookingService: IBookingService = {
                     credentials: "include"
                 }
             );
+            console.log(response);
 
             const data = await response.json();
-
             // Verify the response
             if (!response.ok) {
                 // Let users know if it's a user error
@@ -74,7 +78,7 @@ export const BookingService: IBookingService = {
             };
         }
     },
-    async getCurrentBooking(): Promise<BookingResponse<Booking>> {
+    async getBooking(): Promise<BookingResponse<Booking>> {
         try {
             const response = await fetch(`${this.backendUrl}/`,
                 {
@@ -86,7 +90,6 @@ export const BookingService: IBookingService = {
                 }
             );
             const data = await response.json();
-            console.log(data);
             if (!response.ok) {
                 if (response.status == 400) {
                     return {
@@ -113,6 +116,108 @@ export const BookingService: IBookingService = {
                 message: error.message,
             };
         }
+    },
+    async saveOptionalDetails(optionalDetails: BookingOptionalDetails): Promise<BookingResponse<string>> {
+        try {
+            // Validate input
+            const validationResult = BookingOptionalDetailsSchema.safeParse(optionalDetails);
+            if (!validationResult.success) {
+                const zodError = z.flattenError(validationResult.error);
+                return {
+                    success: false,
+                    message: "validation error",
+                    error: {
+                        additionalInformation: zodError.fieldErrors.additionalInformation,
+                        recyclingMaterials: zodError.fieldErrors.recycledMaterials
+                    }
+                } as BookingResponse<string>;
+            }
+
+            const json = JSON.stringify(optionalDetails);
+            // Make call to API
+            const response = await fetch(`${this.backendUrl}/optionalDetails`,
+                {
+                    method: "Post",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: json,
+                    credentials: "include"
+                }
+            );
+            const text = await response.text();
+            const data = text ? JSON.parse(text) : {};
+
+            // Verify the response
+            if (!response.ok) {
+                // Let users know if it's a user error
+                if (response.status == 400) {
+                    return {
+                        success: false,
+                        message: data.title,
+                        error: data.errors
+                    };
+                }
+                throw new Error(data.detail || "Failed to create booking");
+            }
+            return {
+                success: true,
+                message: "Data saved successfully",
+                result: data
+            };
+        }
+        catch (error: any) {
+            if (error.message.includes("Server error")) {
+                throw error;
+            }
+            return {
+                success: false,
+                message: error.message,
+            };
+        }
+
+    },
+    async updateStatus(): Promise<BookingResponse<string>> {
+        try {
+            const response = await fetch(`${this.backendUrl}/status`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    credentials: "include"
+                }
+            );
+
+            const text = await response.text();
+            const data = text ? JSON.parse(text) : {};
+
+            if (!response.ok) {
+                // Let users know if it's a user error
+                if (response.status == 400) {
+                    return {
+                        success: false,
+                        message: data.title,
+                        error: data.errors
+                    };
+                }
+                throw new Error(data.detail || "Failed to create booking");
+            }
+            return {
+                success: true,
+                message: "Status successfully updated",
+                result: data
+            };
+        } catch (error: any) {
+            if (error.message.includes("Server error")) {
+                throw error;
+            }
+            return {
+                success: false,
+                message: error.message,
+            };
+        }
+
     },
     parseBooking(booking: Booking): Booking {
         // Create a new object payload so you don't mutate the original state

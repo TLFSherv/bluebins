@@ -9,7 +9,7 @@ public record LocationRequest
     public decimal Distance { get; set; }
     public decimal Latitude { get; set; }
     public decimal Longitude { get; set; }
-    public bool MakeDefault { get; set; }
+    public bool IsDefault { get; set; }
 }
 
 public record LocationView

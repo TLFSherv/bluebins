@@ -1,7 +1,7 @@
 import type { Booking, FREQUENCY, Schedule } from "../types/types";
 import WeeklyCalendar from "./WeeklyCalendar";
 
-export default function DateForm({ input, setInput }:
+export default function ScheduleForm({ input, setInput }:
     {
         input: Booking,
         setInput: (input: Booking | Schedule) => void
@@ -19,15 +19,15 @@ export default function DateForm({ input, setInput }:
             setInput({ ...input, schedule: null });
             return;
         }
-        setInput({ frequency: value, makeDefault: false, type: "schedule" });
+        setInput({ ...input, schedule: { frequency: value, isDefault: false, type: "schedule" } });
     }
     return (
         <div className="space-y-6">
             <h1 className="text-center text-3xl font-[Lato]">
-                Date
+                Schedule
             </h1>
             <div className="space-y-1">
-                <p className="text-lg text-center">When do you want us to collect?</p>
+                <p className="text-lg text-center">Please select a frequency and start date:</p>
                 <select
                     value={input.schedule?.frequency || radioMap.Once}
                     name="frequency"

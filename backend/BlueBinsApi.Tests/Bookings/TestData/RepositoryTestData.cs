@@ -90,7 +90,7 @@ public class GetBookingRepoTestData : IEnumerable<object[]>
                 Parish = "test_parish",
                 Postcode = "test_postcode",
             },
-            Schedule = new() { Frequency = Frequency.Monthly },
+            Schedule = new() { Frequency = Frequency.Monthly, Day = 2 },
             Recycling = new()
             {
                 BookingId = 1,
@@ -107,6 +107,7 @@ public class GetBookingRepoTestData : IEnumerable<object[]>
         };
         BookingView view2 = new()
         {
+            BookingId = 2,
             Status = BookingStatus.Draft,
             BookingDate = today.AddDays(1),
             Location = new()
@@ -116,8 +117,18 @@ public class GetBookingRepoTestData : IEnumerable<object[]>
                 Parish = "test_parish",
                 Postcode = "test_postcode"
             },
-            Schedule = new() { Frequency = Frequency.Monthly },
+            Schedule = new() { Frequency = Frequency.Weekly, Day = (int)today.AddDays(1).DayOfWeek },
             Recycling = new()
+            {
+                BookingId = 2,
+                RecycledMaterials = new()
+                {
+                    [Material.tin] = 0,
+                    [Material.aluminium] = 0,
+                    [Material.glass] = 0
+                }
+            },
+            DateCreated = DateTime.Today.AsUtc()
         };
         BookingView view3 = new()
         {
@@ -145,19 +156,19 @@ public class AddOptionalDataToBookingRepoTestData : IEnumerable<object[]>
 {
     public IEnumerator<object[]> GetEnumerator()
     {
-        OptionalDataBookingRequest optionalBookingData1 = new()
+        BookingOptionalDataRequest optionalBookingData1 = new()
         {
-            RecycledMaterialRequest = new()
+            RecycledMaterials = new()
             {
                 [Material.tin] = 8,
                 [Material.aluminium] = 6,
                 [Material.glass] = 3,
             }
         };
-        OptionalDataBookingRequest optionalBookingData2 = new()
+        BookingOptionalDataRequest optionalBookingData2 = new()
         {
             AdditionalInformation = "Additional information",
-            RecycledMaterialRequest = new()
+            RecycledMaterials = new()
             {
                 [Material.tin] = 8,
                 [Material.aluminium] = 6,

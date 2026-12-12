@@ -67,7 +67,7 @@ public static class BookingRoutes
             }).WithName("CreateOrUpdateBooking");
 
             // Add optional data to booking
-            bookingApi.MapPost("/AddOptionalDataToBooking", async ([FromBody] OptionalDataBookingRequest request, HttpContext context, [FromServices] IBookingRepository respository) =>
+            bookingApi.MapPost("/AddOptionalDataToBooking", async ([FromBody] BookingOptionalDataRequest request, HttpContext context, [FromServices] IBookingRepository respository) =>
             {
                 var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
                 if (userId == null)

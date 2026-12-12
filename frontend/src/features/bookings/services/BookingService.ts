@@ -19,7 +19,7 @@ export const BookingService: IBookingService = {
                         recycling: zodError.fieldErrors.recycling
                     }
                 }
-            }
+            };
         }
         return { isValid: true };
     },
@@ -31,7 +31,6 @@ export const BookingService: IBookingService = {
             }
 
             const json = JSON.stringify(this.parseBooking(booking));
-            console.log(json);
 
             // Make API request
             const response = await fetch(`${this.backendUrl}/`,
@@ -87,13 +86,14 @@ export const BookingService: IBookingService = {
                 }
             );
             const data = await response.json();
+            console.log(data);
             if (!response.ok) {
                 if (response.status == 400) {
                     return {
                         success: false,
                         message: "failed to get user booking",
                         error: data
-                    }
+                    };
                 }
                 throw new Error(data.detail || "Failed to get user booking");
             }
@@ -102,7 +102,7 @@ export const BookingService: IBookingService = {
                 success: true,
                 message: "successfully returned user booking",
                 result: this.parseBooking(data)
-            }
+            };
         }
         catch (error: any) {
             if (error.message.includes("Server error")) {
@@ -118,13 +118,13 @@ export const BookingService: IBookingService = {
         // Create a new object payload so you don't mutate the original state
         const parsedBooking: Booking = {
             ...booking,
-        }
+        };
         // change booking date from UTC string to date
         // or date to UTC string
         var date = booking.bookingDate;
         if (date instanceof Date) {
             var mm = (date.getMonth() + 1).toString();
-            mm = mm.length < 2 ? "0" + mm : mm
+            mm = mm.length < 2 ? "0" + mm : mm;
             var dd = (date.getDate()).toString();
             dd = dd.length < 2 ? "0" + dd : dd;
             parsedBooking.bookingDate = `${date.getFullYear()}-${mm}-${dd}`;
@@ -138,5 +138,5 @@ export const BookingService: IBookingService = {
     },
     hasBookingChanged(b1: Booking, b2: Booking): boolean {
         return JSON.stringify(b1) != JSON.stringify(b2);
-    }
+    },
 }

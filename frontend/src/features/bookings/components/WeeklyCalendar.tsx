@@ -1,4 +1,4 @@
-import { type CardData, type Booking, type Schedule } from "../types/types";
+import { type CardData, type Booking } from "../types/types";
 import { WEEKDAYS, MONTHS } from "../types/types";
 
 export default function WeeklyCalendar({ input, setInput }:
@@ -42,22 +42,10 @@ export default function WeeklyCalendar({ input, setInput }:
                         <ol className="text-center w-[90px] h-[90px] flex flex-col justify-evenly">
                             <li className="text-xs">{WEEKDAYS[card.date.getDay()]}</li>
                             <li>{card.date.getDate()}</li>
-                            <li>{MONTHS[card.date.getMonth()]}</li>
+                            <li>{MONTHS[card.date.getMonth()].substring(0, 3)}</li>
                         </ol>
                     </div>
                 )}
-            </div>
-            <div className="flex justify-end space-x-2 text-sm">
-                <input type="checkbox" name="makeDefault" checked={input.schedule?.makeDefault || false}
-                    // make default checkbox disabled if frequency is Once
-                    disabled={input.schedule == null}
-                    onChange={() => setInput({
-                        ...input,
-                        schedule: { ...input.schedule, makeDefault: !input.schedule?.makeDefault } as Schedule
-                    })} />
-                <label>
-                    Make my default
-                </label>
             </div>
         </div>
     )

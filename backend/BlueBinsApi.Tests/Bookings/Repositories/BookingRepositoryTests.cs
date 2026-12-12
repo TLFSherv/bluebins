@@ -160,8 +160,8 @@ public class RepositoryTests : IntegrationTestBase
                     new() {Material=Material.glass, Quantity = 5},
                 }
         };
-        Schedule schedule = new(Frequency.Monthly, new DateOnly(2026, 10, 2));
-        Booking booking = new(new DateOnly(2026, 10, 2), location, schedule)
+        Schedule schedule1 = new(Frequency.Monthly, new DateOnly(2026, 10, 2));
+        Booking booking1 = new(new DateOnly(2026, 10, 2), location, schedule1)
         {
             UserProfileId = user1.Id,
             Status = BookingStatus.Scheduled,
@@ -172,13 +172,22 @@ public class RepositoryTests : IntegrationTestBase
         UserProfile user2 = new()
         {
             Id = "2",
-            Location = location,
-            Schedule = schedule
+        };
+
+        DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+        Schedule schedule2 = new(Frequency.Weekly, today.AddDays(1));
+        Booking booking2 = new(today.AddDays(1), location, schedule2)
+        {
+            UserProfileId = user2.Id,
+            Status = BookingStatus.Draft,
+            Recycling = new(),
+            DateCreated = DateTime.Today.AsUtc()
         };
 
         UserProfile user3 = new() { Id = "3" };
         context.AddRange(new List<UserProfile> { user1, user2, user3 });
-        context.Add(booking);
+        context.Add(booking1);
+        context.Add(booking2);
         context.SaveChanges();
 
         // Act
@@ -192,7 +201,7 @@ public class RepositoryTests : IntegrationTestBase
 
     [Theory]
     [ClassData(typeof(AddOptionalDataToBookingRepoTestData))]
-    public async Task AddOptionalDataToBooking(string userId, OptionalDataBookingRequest request)
+    public async Task AddOptionalDataToBooking(string userId, BookingOptionalDataRequest request)
     {
         // Arrange
         context.Database.EnsureCreated();
@@ -236,11 +245,11 @@ public class RepositoryTests : IntegrationTestBase
         .SingleAsync();
 
         Assert.Equal(updatedBooking.AdditionalInformation, request.AdditionalInformation);
-        var recycledMaterials = request.RecycledMaterials.Select(x => new RecycledMaterial
+        var recycledMaterials = request.RecycledMaterials?.Select(x => new RecycledMaterial
         {
             RecyclingId = updatedBooking.Recycling.Id,
-            Material = x.Material,
-            Quantity = x.Quantity
+            Material = x.Key,
+            Quantity = x.Value
         });
         updatedBooking.Recycling.RecycledMaterials.Should().BeEquivalentTo(recycledMaterials);
     }

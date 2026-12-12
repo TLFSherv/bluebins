@@ -5,25 +5,29 @@ import toast from "react-hot-toast";
 
 const initBooking: Booking = {
     bookingDate: new Date(2026, 11, 26),
+    additionalInformation: "",
     location: {
         type: "location",
         address: "",
-        details: "",
-        postcode: "",
+        mapsId: "",
         parish: "hamilton parish",
+        postcode: "",
+        distance: 0,
         latitude: 1,
         longitude: 1,
-        makeDefault: false
+        isDefault: false
     },
     schedule: null,
     recycling: {
         type: "recycling",
-        numberOfBags: 1,
-        materialQuantities: {
+        quantity: 1,
+        volume: 0,
+        recycledMaterials: {
             tin: 0,
             aluminium: 0,
             glass: 0
-        }
+        },
+        isDefault: false
     }
 };
 

@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
-import AddressForm from "./components/AddressForm"
-import DateForm from "./components/DateForm"
-import RecyclingForm from "./components/RecyclingForm"
+import LocationForm from "./components/LocationForm"
+import ScheduleForm from "./components/ScheduleForm"
+import RecyclingForm from "./components/SizeQuantityForm"
+import ReviewForm from "./components/ReviewForm";
 import { useBookingHandler } from "./hooks/useBookingHandler";
 import { BookingService } from "./services/BookingService"
 import { Toaster, toast } from "react-hot-toast";
@@ -12,19 +13,17 @@ export default function Booking() {
     const { booking, setInput } = useBookingHandler();
     // Store booking to check if it changed each time user selects done
     const bookingRef = useRef<Booking>(booking);
-    const formComponents = [
-        <AddressForm input={booking.location} setInput={setInput} />,
-        <DateForm input={booking} setInput={setInput} />,
-        <RecyclingForm input={booking.recycling} setInput={setInput} />];
-    const COUNT = formComponents.length;
+
     const GAP = 4;
     const SCREEN = window.screen.width;
     let itemWidth = Math.round(SCREEN * 0.9);
     // Calculate offset to center the active item relative to the container
     const translateX = -activeIndex * (itemWidth + GAP);
 
-    const submitHandler = async (e: React.SubmitEvent<HTMLFormElement>) => {
-        e.preventDefault()
+    const saveBooking = async () => {
+        setActiveIndex(prev => prev + 1);
+        return;
+
         if (!BookingService.hasBookingChanged(bookingRef.current, booking)) {
             toast.error(`No changes have been made.`);
             return;
@@ -60,53 +59,72 @@ export default function Booking() {
         }
     }
 
+    const updateBookingStatus = () => {
+
+    }
+
+    const bookingComponents: { form: React.JSX.Element, submitHandler: () => void }[] = [
+        {
+            form: <LocationForm input={booking.location} setInput={setInput} />,
+            submitHandler: () => setActiveIndex(prev => prev + 1)
+        },
+        {
+            form: <RecyclingForm input={booking.recycling} setInput={setInput} />,
+            submitHandler: () => setActiveIndex(prev => prev + 1)
+        },
+        {
+            form: < ScheduleForm input={booking} setInput={setInput} />,
+            submitHandler: saveBooking
+        },
+        {
+            form: <ReviewForm input={booking} setInput={setInput} />,
+            submitHandler: updateBookingStatus
+        }
+    ];
+    const COUNT = bookingComponents.length;
+
     return (
-        <form onSubmit={e => submitHandler(e)}
-            className="flex-1 flex flex-col items-center justify-center h-full w-full mx-auto">
-            <div style={{ width: (activeIndex + 1) / COUNT * itemWidth }}
-                className="w-1/2 h-2 bg-linear-to-r from-indigo-500 from-10% via-sky-500 via-30% to-emerald-500 to-90% rounded-lg" />
+        <div className="flex-1 flex flex-col items-center justify-center h-full w-full mx-auto">
+            {activeIndex < (COUNT - 1) && <div style={{ width: (activeIndex + 1) / COUNT * itemWidth }}
+                className="w-1/2 h-2 bg-linear-to-r from-indigo-500 from-10% via-sky-500 via-30% to-emerald-500 to-90% rounded-lg" />}
             <div onClick={() => toast.dismiss("validation")}>
                 <Toaster position="top-center" containerStyle={{ top: 100, fontSize: 12 }} />
             </div>
             <div className="overflow-hidden w-full mx-auto mt-8">
                 <div className="flex transition-transform" style={{ transform: `translateX(${translateX}px)`, gap: `${GAP}px` }}>
-                    {formComponents.map((component, i) => (
-                        <div key={i} style={{ width: `${itemWidth}px` }} className="mx-2 object-cover shrink-0 border-2 border-[#2496FA] rounded-xl px-2 pt-8 pb-2 space-y-4">
-                            {component}
-                            {(activeIndex == i) &&
-                                <NavigationButtons
-                                    setActiveIndex={setActiveIndex}
-                                    totalComponents={COUNT}
-                                    isLastComponent={i == COUNT - 1} />}
+                    {bookingComponents.map((component, i) => (
+                        <div key={i} style={{ width: `${itemWidth}px`, height: "356px" }} className="mx-2 object-cover shrink-0 border-2 border-[#2496FA] rounded-xl px-2 pt-4 pb-2 space-y-6">
+                            {component.form}
+                            {(activeIndex == i) && <NavigationButtons
+                                setActiveIndex={setActiveIndex}
+                                activeIndex={activeIndex}
+                                actionHandler={component.submitHandler} />}
                         </div>
                     ))}
                 </div>
             </div>
-        </form >
+        </div >
     );
 }
 
-function NavigationButtons({ setActiveIndex, totalComponents, isLastComponent }:
+function NavigationButtons({ activeIndex, setActiveIndex, actionHandler }:
     {
+        activeIndex: number,
         setActiveIndex: React.Dispatch<React.SetStateAction<number>>,
-        totalComponents: number,
-        isLastComponent: boolean
+        actionHandler: () => void
     }) {
+    var isFirstComponent = activeIndex == 0;
+    var secondButtonText = ["Next", "Next", "Save", "Book",];
+
     return (
         <div className="flex flex-row items-center gap-4 justify-center">
-            <button className="btn" type="button" onClick={() => setActiveIndex(prev => Math.max(prev - 1, 0))}>
-                Back
+            {!isFirstComponent &&
+                <button className="btn" type="button" onClick={() => setActiveIndex(prev => prev - 1)}>
+                    Back
+                </button>}
+            <button className="btn" type="button" onClick={actionHandler}>
+                {secondButtonText[activeIndex]}
             </button>
-            {
-                isLastComponent ?
-                    <button className="btn" type="submit" >
-                        Done
-                    </button>
-                    :
-                    <button className="btn" type="button" onClick={() => setActiveIndex(prev => Math.min(prev + 1, totalComponents - 1))}>
-                        Next
-                    </button>
-            }
         </div>
     )
 }

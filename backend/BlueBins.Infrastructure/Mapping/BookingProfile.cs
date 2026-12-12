@@ -14,7 +14,9 @@ public class BookingProfile : Profile
         // Used in booking repository
         CreateMap<LocationRequest, Location>();
         CreateMap<ScheduleRequest, Schedule>();
-        CreateMap<RecyclingRequest, Recycling>();
+        CreateMap<RecyclingRequest, Recycling>()
+        .ForMember(dest => dest.RecycledMaterials,
+        opt => opt.MapFrom(src => src.RecycledMaterialsList));
 
         CreateMap<Booking, BookingView>()
         .ForMember(dest => dest.BookingId, opt => opt.MapFrom(src => src.Id));
@@ -25,7 +27,7 @@ public class BookingProfile : Profile
         opt => opt.MapFrom(src => src.Id))
         .ForMember(dest => dest.RecycledMaterials,
         opt => opt.MapFrom(src =>
-        src.RecycledMaterials == null ? defaultRecycledMaterials :
+        src.RecycledMaterials == null || src.RecycledMaterials.Count() == 0 ? defaultRecycledMaterials :
         src.RecycledMaterials.ToDictionary(x => x.Material, x => x.Quantity)));
     }
 }

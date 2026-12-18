@@ -41,4 +41,8 @@ public class BookingRepositoryStub : IBookingRepository
         return Task.FromResult<BookingView?>(null);
     }
 
+    public Task<int> UpdateBookingStatus(string userId)
+    {
+        throw new NotImplementedException();
+    }
 }

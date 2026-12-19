@@ -54,6 +54,19 @@ export const BookingOptionalDetailsSchema = z.object({
     recycledMaterials: z.record(z.enum(MATERIALS), z.number().gte(0)),
 })
 
+export type Coordinates = {
+    lat: number,
+    lng: number
+}
+
+export type Suggestion = {
+    placePrediction: {
+        placeId: string;
+        text: { text: string };
+    }
+}
+
+
 export type CardData = { date: Date, active: boolean };
 
 export type Booking = z.infer<typeof BookingSchema>;
@@ -62,10 +75,7 @@ export type Location = z.infer<typeof LocationSchema>;
 export type Schedule = z.infer<typeof ScheduleSchema>;
 export type Recycling = z.infer<typeof RecyclingSchema>;
 
-export type BookingResponse<T> = {
-    success: boolean,
-    message: string,
-    result?: T,
+export type BookingResponse<T> = Response<T> & {
     error?: {
         location?: string[] | undefined,
         schedule?: string[] | undefined,
@@ -75,6 +85,21 @@ export type BookingResponse<T> = {
         status?: string[] | undefined,
         bookingDate?: string[] | undefined
     } | null
+}
+
+export type AddressSearchResponse<T> = Response<T> & {
+    error?: string
+}
+
+export type Response<T> = {
+    success: boolean,
+    message: string,
+    result?: T,
+}
+
+export type ResultStatus = {
+    success: boolean,
+    message: string[]
 }
 
 export type ValidationResponse = {
@@ -91,6 +116,12 @@ export interface IBookingService {
     updateStatus(): Promise<BookingResponse<string>>
     parseBooking(booking: Booking): Booking
     hasBookingChanged(b1: Booking, b2: Booking): boolean
+};
+
+export interface IAddressSuggestionService {
+    googleApiKey: string
+    getAddressSuggestions(search: string): Promise<AddressSearchResponse<Suggestion[]>>
+    selectPlace(placeId: string): Promise<AddressSearchResponse<Coordinates>>
 };
 
 

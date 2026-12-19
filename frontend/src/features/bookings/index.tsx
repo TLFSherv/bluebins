@@ -1,18 +1,19 @@
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import LocationForm from "./components/LocationForm"
 import ScheduleForm from "./components/ScheduleForm"
 import RecyclingForm from "./components/SizeQuantityForm"
 import ReviewForm from "./components/ReviewForm";
 import { useBookingHandler } from "./hooks/useBookingHandler";
-import { BookingService } from "./services/BookingService"
-import { Toaster, toast } from "react-hot-toast";
+import { BookingDbService } from "./services/BookingDbService"
 import type { Status, Booking } from "./types/types";
+import ResultStatusBanner, { ResultStatusContext } from "../../context/ResultStatusProvider";
 
 export default function Booking() {
     const [activeIndex, setActiveIndex] = useState<number>(0);
     const { booking, setInput } = useBookingHandler();
     // Store booking to check if it changed each time user selects done
     const bookingRef = useRef<Booking>(booking);
+    const displayResult = useContext(ResultStatusContext);
 
     const GAP = 4;
     const SCREEN = window.screen.width;
@@ -21,15 +22,18 @@ export default function Booking() {
     const translateX = -activeIndex * (itemWidth + GAP);
 
     const saveBooking = async () => {
-        if (!BookingService.hasBookingChanged(bookingRef.current, booking)) {
+        if (!BookingDbService.hasBookingChanged(bookingRef.current, booking)) {
             setActiveIndex(prev => prev + 1)
             // toast.error(`No changes have been made.`);
             return;
         }
         console.log(booking);
-        const response = await BookingService.saveBooking(booking);
+        const response = await BookingDbService.saveBooking(booking);
         if (response.success) {
-            toast.success(`Booking created successfully! ID: ${response.result}`);
+            displayResult({
+                success: true,
+                message: [`Booking created successfully! ID: ${response.result}`]
+            });
             bookingRef.current = booking;
             setActiveIndex(prev => prev + 1)
         }
@@ -45,42 +49,22 @@ export default function Booking() {
             if (response.error == null || errors.length == 0) {
                 errors[0] = response.message;
             }
-
-            toast.error(
-                () => (<div className="pl-2 space-y-1 relative">
-                    <ul>
-                        {errors.map(error => <li key={error}>{error}</li>)}
-                    </ul>
-                </div>)
-                ,
-                { id: "validation", duration: Infinity }
-            )
+            displayResult({ success: false, message: errors });
         }
     }
 
     const updateBookingStatus = async () => {
-        const response = await BookingService.updateStatus();
+        const response = await BookingDbService.updateStatus();
         if (response.success) {
             var prevStatus = booking.status;
             var newStatus: Status = prevStatus == "Draft" ? "Scheduled" : "Draft";
-            if (prevStatus == "Draft") {
-                toast.success("Booking successfully scheduled");
-            }
-            else {
-                toast.success("Booking successfully canceled");
-            }
+            const message = (prevStatus == "Draft") ? ["Booking successfully scheduled"]
+                : ["Booking successfully canceled"];
+            displayResult({ success: true, message });
             setInput({ ...booking, status: newStatus });
         }
         else {
-            toast.error(
-                () => (<div className="pl-2 space-y-1 relative">
-                    <ul>
-                        {response.message}
-                    </ul>
-                </div>)
-                ,
-                { id: "validation", duration: Infinity }
-            )
+            displayResult({ success: false, message: [response.message] });
         }
     }
 
@@ -103,28 +87,26 @@ export default function Booking() {
         }
     ];
     const COUNT = bookingComponents.length;
-
     return (
         <div className="flex-1 flex flex-col items-center justify-center h-full w-full mx-auto">
             {activeIndex < (COUNT - 1) && <div style={{ width: (activeIndex + 1) / COUNT * itemWidth }}
                 className="w-1/2 h-2 bg-linear-to-r from-indigo-500 from-10% via-sky-500 via-30% to-emerald-500 to-90% rounded-lg" />}
-            <div onClick={() => toast.dismiss("validation")}>
-                <Toaster position="top-center" containerStyle={{ top: 100, fontSize: 12 }} />
-            </div>
-            <div className="overflow-hidden w-full mx-auto mt-8">
-                <div className="flex transition-transform" style={{ transform: `translateX(${translateX}px)`, gap: `${GAP}px` }}>
-                    {bookingComponents.map((c, i) => (
-                        <div key={i} style={{ width: `${itemWidth}px`, height: "356px" }} className="mx-2 object-cover shrink-0 border-2 border-[#2496FA] rounded-xl px-2 pt-4 pb-2 space-y-6">
-                            {c.component}
-                            {(activeIndex == i) && <NavigationButtons
-                                setActiveIndex={setActiveIndex}
-                                activeIndex={activeIndex}
-                                actionHandler={c.actionHandler}
-                                bookingStatus={booking.status} />}
-                        </div>
-                    ))}
+            <ResultStatusBanner>
+                <div className="overflow-hidden w-full mx-auto mt-8">
+                    <div className="flex transition-transform" style={{ transform: `translateX(${translateX}px)`, gap: `${GAP}px` }}>
+                        {bookingComponents.map((c, i) => (
+                            <div key={i} style={{ width: `${itemWidth}px`, height: "356px" }} className="mx-2 object-cover shrink-0 border-2 border-[#2496FA] rounded-xl px-2 pt-4 pb-2 space-y-6">
+                                {c.component}
+                                {(activeIndex == i) && <NavigationButtons
+                                    setActiveIndex={setActiveIndex}
+                                    activeIndex={activeIndex}
+                                    actionHandler={c.actionHandler}
+                                    bookingStatus={booking.status} />}
+                            </div>
+                        ))}
+                    </div>
                 </div>
-            </div>
+            </ResultStatusBanner>
         </div >
     );
 }

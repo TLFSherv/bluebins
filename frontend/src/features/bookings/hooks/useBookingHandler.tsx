@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { type Booking, type Recycling, type Location, type Schedule } from "../types/types";
-import { BookingService } from "../services/BookingService";
+import { BookingDbService } from "../services/BookingDbService";
 import toast from "react-hot-toast";
 
 const initBooking: Booking = {
@@ -43,7 +43,7 @@ export function useBookingHandler() {
         const getUserBooking = async () => {
             // Check cache if current booking is there 
             // If cache is empty get booking from api
-            const result = await BookingService.getBooking();
+            const result = await BookingDbService.getBooking();
             if (!result.success) {
                 toast.error(result.message);
                 return;

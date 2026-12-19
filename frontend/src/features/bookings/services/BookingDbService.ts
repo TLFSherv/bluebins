@@ -1,7 +1,7 @@
 import { type IBookingService, type Booking, type BookingResponse, BookingSchema, type ValidationResponse, type BookingOptionalDetails, BookingOptionalDetailsSchema } from "../types/types";
 import { z } from "zod"
 
-export const BookingService: IBookingService = {
+export const BookingDbService: IBookingService = {
     backendUrl: `${import.meta.env.VITE_SERVER_URL}/booking`,
     validateBooking(booking: Booking): ValidationResponse {
         // Validate booking input

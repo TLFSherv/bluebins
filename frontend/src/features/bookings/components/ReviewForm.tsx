@@ -1,6 +1,6 @@
 import { MATERIALS, MONTHS, type Booking, type BookingOptionalDetails, type Material, type Recycling } from "../types/types";
 import { useState } from "react";
-import { BookingService } from "../services/BookingService";
+import { BookingDbService } from "../services/BookingDbService";
 import { Toaster, toast } from "react-hot-toast";
 
 export default function ReviewForm({ input, setInput }:
@@ -44,7 +44,7 @@ export default function ReviewForm({ input, setInput }:
             additionalInformation: input.additionalInformation,
             recycledMaterials: input.recycling.recycledMaterials
         };
-        const response = await BookingService.saveOptionalDetails(optionalDetails);
+        const response = await BookingDbService.saveOptionalDetails(optionalDetails);
         if (response.success) {
             toast.success("Booking optional details successfully saved");
         }

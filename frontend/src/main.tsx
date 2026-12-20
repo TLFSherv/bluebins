@@ -3,9 +3,12 @@ import { createRoot } from 'react-dom/client'
 import './assets/styles/index.css'
 import './assets/styles/App.css'
 import App from './App.tsx'
+import ResultStatusBanner from './context/ResultStatusProvider.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ResultStatusBanner>
+      <App />
+    </ResultStatusBanner>
   </StrictMode>
 )

@@ -12,10 +12,6 @@ const useAddressSearch = (searchInput: string) => {
         var isCancelled = false;
 
         if (!debouncedSearch) {
-            setSearchResults({
-                success: false,
-                message: "search is invalid"
-            });
             return;
         }
 
@@ -43,6 +39,11 @@ const useAddressSearch = (searchInput: string) => {
     }, [debouncedSearch]);
 
     const selectPlace = async (placedId: string) => {
+        setSearchResults({
+            success: true,
+            message: "",
+            result: []
+        });
         return await AddressSearchService.selectPlace(placedId);
     }
 

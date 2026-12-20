@@ -1,4 +1,5 @@
-import type { AddressSearchResponse, Coordinates, IAddressSuggestionService, Suggestion } from "../types/types";
+import type { AddressSearchResponse, Location, AddressComponents, IAddressSuggestionService, Suggestion, Parishes } from "../types/types";
+import { PARISHES } from "../types/types";
 
 export const AddressSearchService: IAddressSuggestionService = {
     googleApiKey: import.meta.env.VITE_GOOGLE_API_KEY,
@@ -44,7 +45,7 @@ export const AddressSearchService: IAddressSuggestionService = {
             return {
                 success: true,
                 message: "successfully fetched address suggestions",
-                result: data
+                result: data.suggestions
             }
         } catch (error: any) {
             if (error.message.includes("Server error")) {
@@ -57,10 +58,10 @@ export const AddressSearchService: IAddressSuggestionService = {
         }
 
     },
-    async selectPlace(placeId: string): Promise<AddressSearchResponse<Coordinates>> {
+    async selectPlace(placeId: string): Promise<AddressSearchResponse<Location>> {
         try {
             const response = await fetch(
-                `https://places.googleapis.com/v1/places/${placeId}?fields=location&key=${this.googleApiKey}`
+                `https://places.googleapis.com/v1/places/${placeId}?fields=id,displayName,addressComponents,location&key=${this.googleApiKey}`
             );
             const data = await response.json();
 
@@ -79,9 +80,13 @@ export const AddressSearchService: IAddressSuggestionService = {
                 success: true,
                 message: "successfully fetched place data",
                 result: {
-                    lat: data.location.latitude,
-                    lng: data.location.longitude
-                }
+                    mapsId: data.id,
+                    address: data.displayName.text,
+                    parish: this.getParish(data.addressComponents),
+                    latitude: data.location.latitude,
+                    longitude: data.location.longitude,
+                    type: "location"
+                } as Location
             }
         }
         catch (error: any) {
@@ -93,5 +98,16 @@ export const AddressSearchService: IAddressSuggestionService = {
                 message: error.message,
             };
         }
+    },
+    getParish(addressComponents: AddressComponents[]): string {
+        console.log(addressComponents);
+        for (const component of addressComponents) {
+            if (component.types.includes("administrative_area_level_1") ||
+                component.types.includes("political")) {
+                return PARISHES.find(x => component.longText
+                    .toLocaleLowerCase().includes(x)) ?? "";
+            }
+        }
+        return "";
     }
 }

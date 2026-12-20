@@ -6,7 +6,7 @@ import ReviewForm from "./components/ReviewForm";
 import { useBookingHandler } from "./hooks/useBookingHandler";
 import { BookingDbService } from "./services/BookingDbService"
 import type { Status, Booking } from "./types/types";
-import ResultStatusBanner, { ResultStatusContext } from "../../context/ResultStatusProvider";
+import { ResultStatusContext } from "../../context/ResultStatusProvider";
 
 export default function Booking() {
     const [activeIndex, setActiveIndex] = useState<number>(0);
@@ -24,11 +24,11 @@ export default function Booking() {
     const saveBooking = async () => {
         if (!BookingDbService.hasBookingChanged(bookingRef.current, booking)) {
             setActiveIndex(prev => prev + 1)
-            // toast.error(`No changes have been made.`);
             return;
         }
         console.log(booking);
         const response = await BookingDbService.saveBooking(booking);
+        console.log(response);
         if (response.success) {
             displayResult({
                 success: true,
@@ -91,22 +91,20 @@ export default function Booking() {
         <div className="flex-1 flex flex-col items-center justify-center h-full w-full mx-auto">
             {activeIndex < (COUNT - 1) && <div style={{ width: (activeIndex + 1) / COUNT * itemWidth }}
                 className="w-1/2 h-2 bg-linear-to-r from-indigo-500 from-10% via-sky-500 via-30% to-emerald-500 to-90% rounded-lg" />}
-            <ResultStatusBanner>
-                <div className="overflow-hidden w-full mx-auto mt-8">
-                    <div className="flex transition-transform" style={{ transform: `translateX(${translateX}px)`, gap: `${GAP}px` }}>
-                        {bookingComponents.map((c, i) => (
-                            <div key={i} style={{ width: `${itemWidth}px`, height: "356px" }} className="mx-2 object-cover shrink-0 border-2 border-[#2496FA] rounded-xl px-2 pt-4 pb-2 space-y-6">
-                                {c.component}
-                                {(activeIndex == i) && <NavigationButtons
-                                    setActiveIndex={setActiveIndex}
-                                    activeIndex={activeIndex}
-                                    actionHandler={c.actionHandler}
-                                    bookingStatus={booking.status} />}
-                            </div>
-                        ))}
-                    </div>
+            <div className="overflow-hidden w-full mx-auto mt-8">
+                <div className="flex transition-transform" style={{ transform: `translateX(${translateX}px)`, gap: `${GAP}px` }}>
+                    {bookingComponents.map((c, i) => (
+                        <div key={i} style={{ width: `${itemWidth}px`, height: "356px" }} className="mx-2 object-cover shrink-0 border-2 border-[#2496FA] rounded-xl px-2 pt-4 pb-2 space-y-6">
+                            {c.component}
+                            {(activeIndex == i) && <NavigationButtons
+                                setActiveIndex={setActiveIndex}
+                                activeIndex={activeIndex}
+                                actionHandler={c.actionHandler}
+                                bookingStatus={booking.status} />}
+                        </div>
+                    ))}
                 </div>
-            </ResultStatusBanner>
+            </div>
         </div >
     );
 }

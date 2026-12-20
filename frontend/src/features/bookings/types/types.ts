@@ -3,10 +3,8 @@ import { z } from 'zod'
 export const LocationSchema = z.object({
     type: z.literal("location").readonly(),
     address: z.string("Not a string").nonoptional("Please enter a address"),
-    mapsId: z.string().optional().nullable(),
-    parish: z.literal(["st georges", "hamilton parish", "smiths", "st davids", "pembroke", "devonshire", "sandys", "warwick", "somerset"]),
-    postcode: z.string().length(4, "Please add a 4 character postcode."),
-    distance: z.number().gt(0),
+    mapsId: z.string().nonempty("Invalid location"),
+    parish: z.literal(["st. george's", "hamilton parish", "smiths", "st. david's", "pembroke", "devonshire", "sandys", "warwick", "southampton"]),
     latitude: z.number(),
     longitude: z.number(),
 })
@@ -14,6 +12,8 @@ export const LocationSchema = z.object({
 export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
 export const FREQUENCY = ["Once", "Weekly", "Biweekly", "Monthly"] as const;
+export const PARISHES = ["st. george's", "hamilton parish", "smiths", "st. david's", "pembroke", "devonshire", "sandys", "warwick", "southampton"] as const;
+export type Parishes = (typeof PARISHES)[number];
 
 // Validates strictly "YYYY-MM-DD"
 const dateOnlySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, {
@@ -54,10 +54,12 @@ export const BookingOptionalDetailsSchema = z.object({
     recycledMaterials: z.record(z.enum(MATERIALS), z.number().gte(0)),
 })
 
-export type Coordinates = {
-    lat: number,
-    lng: number
-}
+export type AddressComponents = {
+    longText: string,
+    shortText: string,
+    types: string[],
+    languageCode: string
+};
 
 export type Suggestion = {
     placePrediction: {
@@ -121,7 +123,8 @@ export interface IBookingService {
 export interface IAddressSuggestionService {
     googleApiKey: string
     getAddressSuggestions(search: string): Promise<AddressSearchResponse<Suggestion[]>>
-    selectPlace(placeId: string): Promise<AddressSearchResponse<Coordinates>>
+    selectPlace(placeId: string): Promise<AddressSearchResponse<Location>>
+    getParish(addressComponents: AddressComponents[]): string
 };
 
 

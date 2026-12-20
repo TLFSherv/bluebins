@@ -47,7 +47,6 @@ export const BookingDbService: IBookingService = {
                     credentials: "include"
                 }
             );
-            console.log(response);
 
             const data = await response.json();
             // Verify the response

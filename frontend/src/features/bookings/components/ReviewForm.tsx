@@ -1,7 +1,8 @@
-import { MATERIALS, MONTHS, type Booking, type BookingOptionalDetails, type Material, type Recycling } from "../types/types";
-import { useState } from "react";
+import { MATERIALS, MONTHS, type Booking, type BookingOptionalDetails, type Material, type Recycling, type ResultStatus } from "../types/types";
+import { useContext, useState } from "react";
 import { BookingDbService } from "../services/BookingDbService";
 import { Toaster, toast } from "react-hot-toast";
+import { ResultStatusContext } from "../../../context/ResultStatusProvider";
 
 export default function ReviewForm({ input, setInput }:
     {
@@ -10,6 +11,7 @@ export default function ReviewForm({ input, setInput }:
     }
 ) {
     const [isAdditionalInfoVisible, setIsAdditionalInfoVisible] = useState<boolean>(false);
+    const displayResult = useContext(ResultStatusContext);
     const bookingDate = (input.bookingDate as Date);
     const bookingDateString = `${MONTHS[bookingDate.getMonth()].substring(0, 3)} ${bookingDate.getDate()}`;
 
@@ -46,7 +48,10 @@ export default function ReviewForm({ input, setInput }:
         };
         const response = await BookingDbService.saveOptionalDetails(optionalDetails);
         if (response.success) {
-            toast.success("Booking optional details successfully saved");
+            displayResult({
+                success: true,
+                message: ["Booking optional details successfully saved"]
+            });
         }
         else {
             var errors: string[] = [];
